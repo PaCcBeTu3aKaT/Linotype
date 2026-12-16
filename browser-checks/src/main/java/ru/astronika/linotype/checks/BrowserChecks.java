@@ -11,6 +11,7 @@ public final class BrowserChecks {
     public static void main(String[] args) throws Exception {
         try(var counter = new PreviewServer(Path.of(args[0]), 0);
             var model = new PreviewServer(Path.of(args[1]), 0);
+            var teavm = new PreviewServer(Path.of(args[2]), 0);
             var playwright = Playwright.create()) {
             for(var type : List.of(playwright.chromium(),playwright.firefox(),playwright.webkit())) {
                 try(var browser=type.launch()) {
@@ -35,6 +36,19 @@ public final class BrowserChecks {
                             page.locator("#home").click();
                             require(page.locator("h1").innerText().equals("Java model"),"model return");
                             require(Boolean.TRUE.equals(page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")),"model horizontal overflow");
+                            page.navigate(teavm.address().toString());
+                            require(page.locator("#total").innerText().equals("0"),"TeaVM initialization");
+                            for(int i=0;i<3;i++) page.locator("[data-linotype-click=add]").click();
+                            require(page.locator("#total").innerText().equals("18"),"TeaVM Java collection calculation");
+                            require(page.locator("#count").innerText().equals("3"),"TeaVM count");
+                            require(page.locator("#last").innerText().equals("Запись 3"),"TeaVM record");
+                            page.locator("[data-linotype-click=dark]").click();
+                            require(page.locator("html").getAttribute("data-theme").equals("dark"),"TeaVM theme");
+                            page.reload();
+                            require(page.locator("html").getAttribute("data-theme").equals("dark"),"TeaVM persisted theme");
+                            page.locator("[data-linotype-click=add]").click();
+                            page.locator("[data-linotype-click=reset]").click();
+                            require(page.locator("#count").innerText().equals("0"),"TeaVM reset");
                             require(errors.isEmpty(),"browser errors: "+errors);
                             System.out.println("PASS "+type.name()+" "+width+"px");
                         }

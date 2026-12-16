@@ -1,6 +1,7 @@
 apply plugin: 'application'
 dependencies {
     implementation project(':linotype')
+    if (providers.gradleProperty('lightweight').orNull != 'true') runtimeOnly project(':teavm')
     implementation 'info.picocli:picocli:4.7.7'
     def localJUnit = System.getenv('JUNIT_STANDALONE')
     if (localJUnit) {

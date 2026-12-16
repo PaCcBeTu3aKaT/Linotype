@@ -13,7 +13,7 @@ import java.util.*;
 import java.util.concurrent.Callable;
 import static ru.astronika.linotype.core.ProjectModel.Node.*;
 
-@Command(name="linotype", version="Linotype 0.5.0 Alpha", mixinStandardHelpOptions=true,
+@Command(name="linotype", version="Linotype 0.5.1 Alpha", mixinStandardHelpOptions=true,
     description="Java web project tools",
     subcommands={Main.Init.class, Main.Check.class, Main.Build.class, Main.Preview.class})
 public final class Main implements Runnable {
@@ -68,7 +68,7 @@ public final class Main implements Runnable {
 
     static abstract class ProjectCommand {
         @Parameters(index="0", description="Project JSON or trusted Java provider file") Path project;
-        @Option(names="--backend", defaultValue="source-js") String backend;
+        @Option(names="--backend", defaultValue="source-js", description="Client compiler: source-js or teavm") String backend;
         @Option(names="--trusted-java", description="Explicitly allow executing a local Java provider (not sandboxed)") boolean trustedJava;
         void generate(Path out) throws IOException {
             Path file = project.toAbsolutePath().normalize();

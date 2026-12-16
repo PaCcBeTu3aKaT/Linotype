@@ -16,7 +16,7 @@ jobs:
           distribution: oracle
           java-version: '27'
       - name: Build, test and generate
-        run: bash ./gradlew --no-daemon check :example:generateSite :example:generateModelDemo :core:publishToMavenLocal :linotype:publishToMavenLocal :cli:installDist :cli:distZip
+        run: bash ./gradlew --no-daemon check :example:generateSite :example:generateModelDemo :example:generateTeaVmDemo :core:publishToMavenLocal :linotype:publishToMavenLocal :teavm:publishToMavenLocal :cli:installDist :cli:distZip
       - name: Test generated JavaScript
         run: node example/checks/client-test.cjs
       - uses: actions/upload-artifact@v4
@@ -25,4 +25,5 @@ jobs:
           path: |
             linotype/build/libs/*.jar
             core/build/libs/*.jar
+            teavm/build/libs/*.jar
             cli/build/distributions/*.zip

@@ -1,0 +1,24 @@
+apply plugin: 'java-library'
+apply plugin: 'maven-publish'
+dependencies {
+    api project(':linotype')
+    implementation 'org.teavm:teavm-tooling:0.17.0'
+    implementation 'org.teavm:teavm-classlib:0.17.0'
+    implementation 'org.teavm:teavm-jso:0.17.0'
+    implementation 'org.teavm:teavm-jso-apis:0.17.0'
+    def localJUnit = System.getenv('JUNIT_STANDALONE')
+    if (localJUnit) {
+        testImplementation files(localJUnit)
+        testRuntimeOnly files(localJUnit)
+    } else {
+        testImplementation platform('org.junit:junit-bom:6.1.1')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+}
+java { withSourcesJar() }
+publishing {
+    publications {
+        teavm(MavenPublication) { from components.java; artifactId = 'linotype-teavm' }
+    }
+}

@@ -1,6 +1,6 @@
 # Линотип / Linotype
 
-Java-ориентированный движок веб-приложений Астроники. Версия 0.5.0 Alpha.
+Java-ориентированный движок веб-приложений Астроники. Версия 0.5.1 Alpha.
 
 ## Сборка
 
@@ -24,9 +24,9 @@ cli/build/install/linotype/bin/linotype preview demo/dist
 
 JSON — версия 1 формата модели для будущей Студии, не обязательный язык авторинга. `build` требует новый или пустой каталог вывода; `preview` обслуживает только готовый каталог на 127.0.0.1, без автоматической пересборки. Компиляция — source-js, дополнительные доверенные бэкенды подключаются через ServiceLoader.
 
-Модули: core (модель и JSON), linotype (веб-экспорт, компилятор и существующий API), cli (CLI и preview), example. Maven: ru.astronika:linotype-core и ru.astronika:linotype версии 0.5.0-alpha.
+Модули: core (модель и JSON), linotype (веб-экспорт, компилятор и существующий API), cli (CLI и preview), example. Maven: ru.astronika:linotype-core и ru.astronika:linotype версии 0.5.1-alpha.
 
-Лицензия движка ещё не утверждена. TeaVM, WASM, 2D/3D-сцены и Студия — дальнейшая работа.
+Лицензия движка ещё не утверждена. WASM, 2D/3D-сцены и Студия — дальнейшая работа.
 
 ## Проверки совместимости
 
@@ -48,3 +48,18 @@ cli/build/install/linotype/bin/linotype build demo-java/Project.java --trusted-j
 ```
 
 Флаг `--trusted-java` разрешает компиляцию и выполнение локального Java-класса с методом `public static ProjectModel project()`. Это обычный доверенный код JVM, не песочница. Не применять к непроверенным проектам.
+
+## Компилятор TeaVM (0.5.1 Alpha)
+
+Отдельный модуль `teavm` подключает TeaVM 0.17.0 через ClientBackend и ServiceLoader. В CLI он доступен по умолчанию:
+
+```bash
+linotype build Project.java --trusted-java --backend teavm -o dist
+bash ./gradlew :example:generateTeaVmDemo
+```
+
+Java-проект должен указывать отдельный Java-файл клиентской логики. В нём публичные статические методы void без аргументов связываются с обработчиками. Разрешены обычные классы, records, коллекции, lambda и вспомогательные методы в пределах поддерживаемых TeaVM библиотек. Пакеты поддерживаются, исходный вход пока один файл. Browser.text, setTheme, restoreTheme, setPreference и restorePreference доступны через TeaVM bridge. Литеральные DOM ID проверяются экспортёром, динамические ID проверяются в браузере. Специальные enableDiagram, enablePageMotion и enableMailForm остаются в source-js и отклоняются в TeaVM. Неподдерживаемые возможности библиотеки Java могут завершить сборку ошибкой. WASM пока не экспортируется.
+
+Для лёгкого CLI без зависимостей TeaVM: `bash ./gradlew -Plightweight=true :cli:installDist`. Старый компилятор source-js остаётся по умолчанию. Java-логика не исполняется на JVM при компиляции клиентского кода; Java-провайдер модели по-прежнему требует явного доверия. Компилятор не является песочницей.
+
+Java-пример: `example/src/main/java/ru/astronika/example/AdvancedClient.java`, выход `example/build/teavm-site/`. Maven-артефакт: `ru.astronika:linotype-teavm:0.5.1-alpha`.

@@ -2,6 +2,8 @@ package ru.astronika.linotype.web;
 
 import ru.astronika.linotype.Site;
 import ru.astronika.linotype.client.ClientCompiler;
+import ru.astronika.linotype.client.ClientBackend;
+import ru.astronika.linotype.client.ClientBackends;
 import java.nio.file.Path;
 import java.io.IOException;
 import java.util.*;
@@ -13,8 +15,11 @@ public final class WebExporter {
         public Options { Objects.requireNonNull(stylesheet); }
     }
     public static void build(Page page, Path clientSource, Path destination) throws IOException {
+        build(page, clientSource, destination, ClientBackends.builtin());
+    }
+    public static void build(Page page, Path clientSource, Path destination, ClientBackend backend) throws IOException {
         var site = new Site();
-        var result = clientSource == null ? null : ClientCompiler.compile(clientSource);
+        var result = clientSource == null ? null : Objects.requireNonNull(backend).compile(clientSource);
         var css = new StringBuilder(new Css().rule("*", "box-sizing", "border-box")
                 .rule("body", "margin", "0").rule("button", "font", "inherit")
                 .rule("button:focus-visible", "outline", "2px solid currentColor", "outline-offset", "3px").render());

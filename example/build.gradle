@@ -1,5 +1,5 @@
 apply plugin: 'application'
-dependencies { implementation project(':linotype') }
+dependencies { implementation project(':linotype'); runtimeOnly project(':teavm') }
 application { mainClass = 'ru.astronika.example.Main' }
 tasks.register('generateSite', JavaExec) {
     group = 'build'
@@ -13,4 +13,12 @@ tasks.register('generateModelDemo', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'ru.astronika.example.ModelDemo'
     args layout.buildDirectory.dir('model-site').get().asFile.absolutePath
+}
+
+tasks.register('generateTeaVmDemo', JavaExec) {
+    group = 'build'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ru.astronika.example.TeaVmDemo'
+    args file('src/main/java/ru/astronika/example/AdvancedClient.java').absolutePath,
+        layout.buildDirectory.dir('teavm-site').get().asFile.absolutePath
 }
