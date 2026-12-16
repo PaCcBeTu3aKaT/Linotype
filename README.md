@@ -1,16 +1,29 @@
 # Линотип / Linotype
 
-Экспериментальный Java-движок веб-приложений, разрабатываемый Астроникой.
+Java-ориентированный движок веб-приложений Астроники. Версия 0.5.0 Alpha.
 
-Требования: JDK 27, Gradle Wrapper (включён). Приложения пишутся на Java, веб-файлы генерируются движком. Клиентский компилятор поддерживает ограниченное подмножество Java.
+## Сборка
+
+JDK 27, Gradle Wrapper.
 
 ```bash
-bash ./gradlew check :example:generateSite
-bash ./gradlew :linotype:publishToMavenLocal
+bash ./gradlew check :example:generateSite :example:generateModelDemo :cli:installDist
+bash ./gradlew :core:publishToMavenLocal :linotype:publishToMavenLocal
 ```
 
-Демонстрация: `example/build/site/index.html`. Maven-координаты локальной библиотеки: `ru.astronika:linotype:0.4.1-alpha`.
+Java-авторинг: `example/src/main/java/ru/astronika/example/ModelDemo.java` создаёт независимую модель на Java. Экспортёр генерирует веб-файлы. Старый API Website и Element сохранён. Клиентский компилятор пока поддерживает ограниченное подмножество Java.
 
-В этом архиве нет исходников официального сайта Астроники. Он готов к самостоятельной сборке. Лицензия движка ещё не утверждена.
+CLI (Linux; в Windows используйте linotype.bat):
 
-Перспективы: независимая модель проекта, расширение Java-компилятора, UI, 2D/3D, Motion, CLI, предпросмотр, Линотип: Студия, сменные цели экспорта.
+```bash
+cli/build/install/linotype/bin/linotype init demo --name Demo
+cli/build/install/linotype/bin/linotype check demo/project.json
+cli/build/install/linotype/bin/linotype build demo/project.json -o demo/dist
+cli/build/install/linotype/bin/linotype preview demo/dist
+```
+
+JSON — версия 1 формата модели для будущей Студии, не обязательный язык авторинга. `build` требует новый или пустой каталог вывода; `preview` обслуживает только готовый каталог на 127.0.0.1, без автоматической пересборки. Компиляция — source-js, дополнительные доверенные бэкенды подключаются через ServiceLoader.
+
+Модули: core (модель и JSON), linotype (веб-экспорт, компилятор и существующий API), cli (CLI и preview), example. Maven: ru.astronika:linotype-core и ru.astronika:linotype версии 0.5.0-alpha.
+
+Лицензия движка ещё не утверждена. TeaVM, WASM, 2D/3D-сцены и Студия — дальнейшая работа.

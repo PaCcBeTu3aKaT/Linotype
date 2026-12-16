@@ -1,7 +1,8 @@
 package ru.astronika.linotype.web;
 
 import ru.astronika.linotype.Site;
-import ru.astronika.linotype.client.ClientCompiler;
+import ru.astronika.linotype.client.ClientBackend;
+import ru.astronika.linotype.client.ClientBackends;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
@@ -11,10 +12,15 @@ public final class Website {
     private final Map<String, Page> pages = new LinkedHashMap<>();
     private final Map<String, byte[]> assets = new LinkedHashMap<>();
     private final Css stylesheet;
+    private final ClientBackend backend;
     private final Path clientSource;
     private final String icon, theme, initializer, description;
 
     public Website(Css stylesheet, Path clientSource, String icon, String theme, String initializer, String description) {
+        this(stylesheet, clientSource, icon, theme, initializer, description, ClientBackends.builtin());
+    }
+    public Website(Css stylesheet, Path clientSource, String icon, String theme, String initializer, String description, ClientBackend backend) {
+        this.backend = Objects.requireNonNull(backend);
         this.stylesheet = Objects.requireNonNull(stylesheet); this.clientSource = clientSource;
         this.icon = icon; this.theme = theme; this.initializer = initializer; this.description = description;
     }
@@ -36,7 +42,7 @@ public final class Website {
     }
     public void build(Path destination) throws IOException {
         if (!pages.containsKey("")) throw new IllegalArgumentException("Missing home page");
-        var compiled = clientSource == null ? null : ClientCompiler.compile(clientSource);
+        var compiled = clientSource == null ? null : backend.compile(clientSource);
         var output = new Site();
         String shared = stylesheet.render();
         for (var entry : pages.entrySet()) {

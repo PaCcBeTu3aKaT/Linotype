@@ -7,3 +7,10 @@ tasks.register('generateSite', JavaExec) {
     mainClass = application.mainClass
     args file('src/main/java/ru/astronika/example/Counter.java').absolutePath, layout.buildDirectory.dir('site').get().asFile.absolutePath
 }
+
+tasks.register('generateModelDemo', JavaExec) {
+    group = 'build'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ru.astronika.example.ModelDemo'
+    args layout.buildDirectory.dir('model-site').get().asFile.absolutePath
+}
