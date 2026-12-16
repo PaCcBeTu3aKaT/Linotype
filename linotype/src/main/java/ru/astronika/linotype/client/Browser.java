@@ -13,6 +13,9 @@ public final class Browser {
         default void setValue(String id,String value){throw unsupported();}
         default void setChecked(String id,boolean value){throw unsupported();}
         default void setDisabled(String id,boolean value){throw unsupported();}
+        default String selectedKey(String id){throw unsupported();}
+        default void selectKey(String id,String key){throw unsupported();}
+        default void replaceData(String id,String kind,String payload){throw unsupported();}
         default void setTheme(String key, String value) { throw unsupported(); }
         default void restoreTheme(String key, String fallback) { throw unsupported(); }
         default void setPreference(String key, String value) { throw unsupported(); }
@@ -40,6 +43,9 @@ public final class Browser {
     public static void setValue(String id,String value){runtime().setValue(id,value);}
     public static void setChecked(String id,boolean value){runtime().setChecked(id,value);}
     public static void setDisabled(String id,boolean value){runtime().setDisabled(id,value);}
+    public static String selectedKey(String id){return runtime().selectedKey(id);}
+    public static void selectKey(String id,String key){runtime().selectKey(id,key);}
+    public static void replaceData(String id,String kind,String payload){runtime().replaceData(id,kind,payload);}
     public static void setTheme(String key, String value) { runtime().setTheme(key,value); }
     public static void restoreTheme(String key, String fallback) { runtime().restoreTheme(key,fallback); }
     public static void setPreference(String key, String value) { runtime().setPreference(key,value); }

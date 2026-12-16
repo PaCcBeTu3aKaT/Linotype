@@ -23,6 +23,14 @@ tasks.register('generateTeaVmDemo', JavaExec) {
         layout.buildDirectory.dir('teavm-site').get().asFile.absolutePath
 }
 
+tasks.register('generateDataDemo', JavaExec) {
+    group = 'build'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ru.astronika.example.DataDemo'
+    args file('src/main/java/ru/astronika/example/DataClient.java').absolutePath,
+        layout.buildDirectory.dir('data-site').get().asFile.absolutePath
+}
+
 tasks.register('generateUiDemo', JavaExec) {
     group = 'build'
     classpath = sourceSets.main.runtimeClasspath

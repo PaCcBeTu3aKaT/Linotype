@@ -21,6 +21,7 @@ public final class BrowserChecks {
             var model = new PreviewServer(Path.of(args[1]), 0);
             var teavm = new PreviewServer(Path.of(args[2]), 0);
             var ui = new PreviewServer(Path.of(args[3]), 0);
+            var data = new PreviewServer(Path.of(args[4]), 0);
             var playwright = Playwright.create()) {
             for(var type : List.of(playwright.chromium(),playwright.firefox(),playwright.webkit())) {
                 try(var browser=type.launch()) {
@@ -83,6 +84,27 @@ public final class BrowserChecks {
                             require(page.locator("#amount").inputValue().equals("3"),"slider reset");
                             require(page.locator("#add").isEnabled(),"button reset");
                             require(Boolean.TRUE.equals(page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")),"UI horizontal overflow");
+                            page.navigate(data.address().toString());
+                            page.locator("#products [data-lt-key=linotype]").click();
+                            require(page.locator("#selection").innerText().equals("linotype"),"table selection");
+                            page.locator("#sort").click();
+                            require(page.locator("#products tbody tr").first().innerText().contains("Irkut"),"table sort");
+                            require(page.locator("#products [data-lt-key=linotype]").getAttribute("aria-pressed").equals("true"),"selection preserved");
+                            page.locator("#products [data-lt-key=orbita]").click();
+                            page.locator("#filter").click();
+                            require(page.locator("#products tbody tr").count()==1,"table filter");
+                            require(page.locator("#products").getAttribute("data-selected-key").isEmpty(),"removed key cleared");
+                            page.locator("#restore").click();
+                            require(page.locator("#products tbody tr").count()==3,"table restore");
+                            page.locator("#categories [data-lt-key=tools]").click();
+                            require(page.locator("#selection").innerText().equals("tools"),"list selection");
+                            page.locator("#files summary").last().click();
+                            page.locator("#files [data-lt-key=main]").click();
+                            require(page.locator("#selection").innerText().equals("main"),"tree selection");
+                            page.locator("#refresh").click();
+                            require(page.locator("#files [data-lt-key=extra]").isVisible(),"expanded tree retained");
+                            require(page.locator("#files [data-lt-key=main]").getAttribute("aria-pressed").equals("true"),"tree selection retained");
+                            require(Boolean.TRUE.equals(page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")),"data horizontal overflow");
                             require(errors.isEmpty(),"browser errors: "+errors);
                             System.out.println("PASS "+type.name()+" "+width+"px");
                         }

@@ -6,7 +6,7 @@ import java.util.*;
 public record Element(Tag tag, String id, String text, Map<String,String> style,
                       List<Element> children, String clickHandler, Map<String,String> attributes) {
     public enum Tag { MAIN, SECTION, DIV, H1, H2, H3, P, SPAN, BUTTON, HEADER, NAV, FOOTER,
-        ARTICLE, A, IMG, FIGURE, FIGCAPTION, SMALL, STRONG, DL, DT, DD, BR, UL, LI, CODE, PRE, FORM, LABEL, INPUT, TEXTAREA, SELECT, OPTION }
+        ARTICLE, A, IMG, FIGURE, FIGCAPTION, SMALL, STRONG, DL, DT, DD, BR, UL, LI, CODE, PRE, FORM, LABEL, INPUT, TEXTAREA, SELECT, OPTION, TABLE, CAPTION, THEAD, TBODY, TR, TH, TD, DETAILS, SUMMARY }
     public Element(Tag tag,String id,String text,Map<String,String> style,List<Element> children,String clickHandler) {
         this(tag,id,text,style,children,clickHandler,Map.of());
     }
@@ -17,13 +17,14 @@ public record Element(Tag tag, String id, String text, Map<String,String> style,
         if(id!=null && !id.matches("[A-Za-z][A-Za-z0-9_-]*")) throw new IllegalArgumentException("Invalid ID: "+id);
         if(clickHandler!=null && (tag!=Tag.BUTTON || !clickHandler.matches("[A-Za-z][A-Za-z0-9_]*"))) throw new IllegalArgumentException("Invalid click handler");
         attributes.forEach(Element::validateAttribute);
+        if(attributes.containsKey("data-linotype-select")&&tag!=Tag.DIV)throw new IllegalArgumentException("Selection requires a data view container");
         if((attributes.containsKey("data-linotype-input")||attributes.containsKey("data-linotype-change"))&&!Set.of(Tag.INPUT,Tag.SELECT,Tag.TEXTAREA).contains(tag))throw new IllegalArgumentException("Input/change event requires a form control");
         if ((tag==Tag.IMG || tag==Tag.BR || tag==Tag.INPUT) && (!text.isEmpty() || !children.isEmpty())) throw new IllegalArgumentException("Void element has content");
     }
     private static void validateAttribute(String key,String value) {
         Objects.requireNonNull(value);
-        if (!key.matches("class|href|src|alt|title|width|height|loading|role|tabindex|for|name|type|maxlength|required|checked|selected|disabled|min|max|step|rows|action|method|enctype|value|aria-[a-z-]+|data-[a-z0-9-]+") || key.equals("data-linotype-click")) throw new IllegalArgumentException("Unsupported attribute: "+key);
-        if(key.equals("data-linotype-input")||key.equals("data-linotype-change")){
+        if (!key.matches("class|href|src|alt|title|width|height|loading|role|tabindex|for|name|type|maxlength|required|checked|selected|disabled|min|max|step|rows|scope|open|action|method|enctype|value|aria-[a-z-]+|data-[a-z0-9-]+") || key.equals("data-linotype-click")) throw new IllegalArgumentException("Unsupported attribute: "+key);
+        if(key.equals("data-linotype-input")||key.equals("data-linotype-change")||key.equals("data-linotype-select")){
             if(!value.matches("[A-Za-z][A-Za-z0-9_]*"))throw new IllegalArgumentException("Invalid event handler");
         }
         if (key.equals("href") || key.equals("src") || key.equals("action")) {

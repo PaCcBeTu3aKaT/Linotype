@@ -17,7 +17,7 @@ import java.util.*;
 /** Compile trusted client sources to bytecode, then to a self-contained browser script. */
 public final class TeaVmBackend implements ClientBackend {
     private static final String BROWSER = "ru.astronika.linotype.client.Browser";
-    private static final Set<String> SUPPORTED = Set.of("text","value","checked","setValue","setChecked","setDisabled","setTheme","restoreTheme","setPreference","restorePreference");
+    private static final Set<String> SUPPORTED = Set.of("text","value","checked","setValue","setChecked","setDisabled","selectedKey","selectKey","replaceData","setTheme","restoreTheme","setPreference","restorePreference");
     private record Metadata(String packageName,String className,Set<String> handlers,Set<String> targets) {}
 
     @Override public String id() { return "teavm"; }
@@ -109,7 +109,7 @@ public final class TeaVmBackend implements ClientBackend {
                     if(!(element instanceof ExecutableElement method)||!method.getEnclosingElement().toString().equals(BROWSER)) return;
                     String name=method.getSimpleName().toString();
                     if(!SUPPORTED.contains(name)) problems.add("Browser."+name+" is not supported by the TeaVM bridge; use source-js or a supported API");
-                    else if(Set.of("text","value","checked","setValue","setChecked","setDisabled").contains(name)&&!args.isEmpty()&&args.getFirst() instanceof LiteralTree literal&&literal.getValue() instanceof String id) targets.add(id);
+                    else if(Set.of("text","value","checked","setValue","setChecked","setDisabled","selectedKey","selectKey","replaceData").contains(name)&&!args.isEmpty()&&args.getFirst() instanceof LiteralTree literal&&literal.getValue() instanceof String id) targets.add(id);
                 }
                 @Override public Void visitMethodInvocation(MethodInvocationTree tree,Void unused) {
                     inspect(trees.getElement(getCurrentPath()),tree.getArguments());

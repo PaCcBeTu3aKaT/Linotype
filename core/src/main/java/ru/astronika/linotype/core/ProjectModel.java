@@ -10,10 +10,13 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
     }
     public static final int SCHEMA = 1;
 
-    public enum Kind { COLUMN, ROW, GRID, STACK, SECTION, LIST, LIST_ITEM, HEADING, SUBHEADING, TEXT, BUTTON, TEXT_FIELD, CHECK_BOX, SELECT, RANGE, PAGE_LINK, EXTERNAL_LINK, IMAGE }
+    public enum Kind { COLUMN, ROW, GRID, STACK, SECTION, LIST, LIST_ITEM, HEADING, SUBHEADING, TEXT, BUTTON, TEXT_FIELD, CHECK_BOX, SELECT, RANGE, TABLE, DATA_LIST, TREE, PAGE_LINK, EXTERNAL_LINK, IMAGE }
 
     public record Node(String id, Kind kind, String text, String reference,
-                       String handler, List<Node> children, NodeStyle style, Map<NodeStyle.Viewport,NodeStyle> responsive, ControlSpec control) {
+                       String handler, List<Node> children, NodeStyle style, Map<NodeStyle.Viewport,NodeStyle> responsive, ControlSpec control, DataSpec data) {
+        public Node(String id,Kind kind,String text,String reference,String handler,List<Node> children,NodeStyle style,Map<NodeStyle.Viewport,NodeStyle> responsive,ControlSpec control){
+            this(id,kind,text,reference,handler,children,style,responsive,control,null);
+        }
         public Node(String id,Kind kind,String text,String reference,String handler,List<Node> children,NodeStyle style,Map<NodeStyle.Viewport,NodeStyle> responsive){
             this(id,kind,text,reference,handler,children,style,responsive,null);
         }
@@ -47,19 +50,25 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
                 if(text.isBlank())throw new IllegalArgumentException("Control requires label: "+id);
                 control.validate(kind);
             }else if(control!=null)throw new IllegalArgumentException("Unexpected control specification");
-            if (kind == Kind.BUTTON || isControl) {
+            boolean isData=Set.of(Kind.TABLE,Kind.DATA_LIST,Kind.TREE).contains(kind);
+            if(isData){
+                Objects.requireNonNull(data,"Missing data specification");
+                if(text.isBlank())throw new IllegalArgumentException("Data view requires label");
+                data.validate(kind);
+            }else if(data!=null)throw new IllegalArgumentException("Unexpected data specification");
+            if (kind == Kind.BUTTON || isControl || isData) {
                 if (handler == null) throw new IllegalArgumentException("Missing button handler: " + id);
                 if(!handler.matches("[A-Za-z][A-Za-z0-9_]*"))throw new IllegalArgumentException("Invalid handler: "+handler);
             } else if (handler != null) throw new IllegalArgumentException("Unexpected handler: " + id);
         }
 
         public Node styled(NodeStyle value) {
-            return new Node(id,kind,text,reference,handler,children,Objects.requireNonNull(value),responsive,control);
+            return new Node(id,kind,text,reference,handler,children,Objects.requireNonNull(value),responsive,control,data);
         }
         public Node at(NodeStyle.Viewport viewport,NodeStyle value) {
             var copy=new EnumMap<NodeStyle.Viewport,NodeStyle>(NodeStyle.Viewport.class);
             copy.putAll(responsive);copy.put(viewport,value);
-            return new Node(id,kind,text,reference,handler,children,style,copy,control);
+            return new Node(id,kind,text,reference,handler,children,style,copy,control,data);
         }
 
         public static Node container(String id, Kind kind, Node... children) {
@@ -84,6 +93,10 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
 
         public static Node control(String id,Kind kind,String label,String handler,ControlSpec spec){
             return new Node(id,kind,label,null,handler,List.of(),NodeStyle.empty(),Map.of(),spec);
+        }
+
+        public static Node dataView(String id,Kind kind,String label,String handler,DataSpec spec){
+            return new Node(id,kind,label,null,handler,List.of(),NodeStyle.empty(),Map.of(),null,spec);
         }
 
         public static Node button(String id, String label, String handler) {

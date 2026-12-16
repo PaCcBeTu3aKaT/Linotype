@@ -1,6 +1,6 @@
 # Линотип / Linotype
 
-Java-ориентированный движок веб-приложений Астроники. Версия 0.6.0 Alpha.
+Java-ориентированный движок веб-приложений Астроники. Версия 0.6.1 Alpha.
 
 ## Сборка
 
@@ -24,7 +24,7 @@ cli/build/install/linotype/bin/linotype preview demo/dist
 
 JSON — версия 1 формата модели для будущей Студии, не обязательный язык авторинга. `build` требует новый или пустой каталог вывода; `preview` обслуживает только готовый каталог на 127.0.0.1, без автоматической пересборки. Компиляция — source-js, дополнительные доверенные бэкенды подключаются через ServiceLoader.
 
-Модули: core (модель и JSON), linotype (веб-экспорт, компилятор и существующий API), cli (CLI и preview), example. Maven: ru.astronika:linotype-core и ru.astronika:linotype версии 0.6.0-alpha.
+Модули: core (модель и JSON), linotype (веб-экспорт, компилятор и существующий API), cli (CLI и preview), example. Maven: ru.astronika:linotype-core и ru.astronika:linotype версии 0.6.1-alpha.
 
 Лицензия движка ещё не утверждена. WASM, 2D/3D-сцены и Студия — дальнейшая работа.
 
@@ -62,7 +62,7 @@ Java-проект должен указывать отдельный Java-фай
 
 Для лёгкого CLI без зависимостей TeaVM: `bash ./gradlew -Plightweight=true :cli:installDist`. Старый компилятор source-js остаётся по умолчанию. Java-логика не исполняется на JVM при компиляции клиентского кода; Java-провайдер модели по-прежнему требует явного доверия. Компилятор не является песочницей.
 
-Java-пример: `example/src/main/java/ru/astronika/example/AdvancedClient.java`, выход `example/build/teavm-site/`. Maven-артефакт: `ru.astronika:linotype-teavm:0.6.0-alpha`.
+Java-пример: `example/src/main/java/ru/astronika/example/AdvancedClient.java`, выход `example/build/teavm-site/`. Maven-артефакт: `ru.astronika:linotype-teavm:0.6.1-alpha`.
 
 ## Модель интерфейса (0.5.2 Alpha)
 
@@ -105,3 +105,13 @@ bash ./gradlew -PbrowserChecks=true :browser-checks:run
 ```
 
 Демонстрация: example/build/ui-site/index.html. Браузерные проверки покрывают ввод имени, выбор режима, ползунок, флажок, вычисление, сброс и отсутствие горизонтального переполнения.
+
+
+## Data views (0.6.1 Alpha)
+
+Ui.table, Ui.dataList и Ui.tree используют неизменяемый DataSpec: столбцы, записи со стабильными ключами, дочерние записи и выбранный ключ. Таблица экспортируется семантически, дерево использует раскрываемые ветви, выбор выполняется нативными кнопками. DataSpec.withItems сохраняет существующий выбранный ключ или очищает его при удалении записи. DataViews.bind/replace/select/selectedKey поддерживаются в TeaVM. Замена данных использует DOM-операции с текстом, не HTML-шаблоны; делегирование событий сохраняет обработчики после обновления. Ветви и фокус по возможности сохраняются по ключу. Сортировку и фильтрацию задаёт обычный Java-код, пример DataDemo/DataClient. В source-js доступно базовое событие выбора, но не динамический API DataViews. Один выбранный ключ, без виртуализации, редактирования ячеек и полной клавиатурной ARIA tree-навигации.
+
+```bash
+bash ./gradlew :example:generateDataDemo
+```
+Результат: example/build/data-site/index.html.

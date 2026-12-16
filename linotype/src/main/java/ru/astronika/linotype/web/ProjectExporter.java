@@ -32,6 +32,13 @@ public final class ProjectExporter {
             .rule("button,input,select,textarea","font","inherit")
             .rule(".lt-control","display","flex","flex-direction","column","gap","6px","min-width","0")
             .rule(".lt-control input:not([type=checkbox]), .lt-control select","max-width","100%","min-height","36px")
+            .rule(".lt-data","overflow-x","auto","max-width","100%","min-width","0")
+            .rule(".lt-data table","border-collapse","collapse","width","100%")
+            .rule(".lt-data th,.lt-data td","padding","8px","border-bottom","1px solid #9a9a9a","text-align","start")
+            .rule(".lt-data ul","list-style","none","padding-inline-start","16px","margin","4px 0")
+            .rule(".lt-data button","text-align","start","padding","6px 10px","cursor","pointer")
+            .rule(".lt-data button[aria-pressed=true]","outline","2px solid currentColor","outline-offset","-2px","font-weight","bold")
+            .rule(".lt-data summary","cursor","pointer","padding","6px 0")
             .rule("a:focus-visible,button:focus-visible","outline","2px solid currentColor","outline-offset","3px");
         var styles=new ModelStyles();
         var site = new Website(css, client, null, null, model.initializer(), model.name(), backend);
@@ -62,6 +69,7 @@ public final class ProjectExporter {
             case TEXT -> paragraph(node.text());
             case BUTTON -> button(node.text()).onClick(node.handler());
             case TEXT_FIELD,CHECK_BOX,SELECT,RANGE -> renderControl(node);
+            case TABLE,DATA_LIST,TREE -> DataRenderer.render(node);
             case PAGE_LINK -> link(node.text(), Website.pageUrl(base + node.reference()));
             case EXTERNAL_LINK -> link(node.text(), node.reference());
             case IMAGE -> image(base + "assets/" + node.reference(), node.text());

@@ -2,6 +2,7 @@ package ru.astronika.linotype.ui;
 
 import ru.astronika.linotype.core.ProjectModel.*;
 import ru.astronika.linotype.core.ControlSpec;
+import ru.astronika.linotype.core.DataSpec;
 
 /** Java-facing component factories. Components remain editable model nodes. */
 public final class Ui {
@@ -21,6 +22,9 @@ public final class Ui {
     public static Node select(String id,String label,String initial,String handler,ControlSpec.Choice... choices){
         return Node.control(id,Kind.SELECT,label,handler,ControlSpec.select(initial,choices));
     }
+    public static Node table(String id,String label,String handler,DataSpec data){return Node.dataView(id,Kind.TABLE,label,handler,data);}
+    public static Node dataList(String id,String label,String handler,DataSpec data){return Node.dataView(id,Kind.DATA_LIST,label,handler,data);}
+    public static Node tree(String id,String label,String handler,DataSpec data){return Node.dataView(id,Kind.TREE,label,handler,data);}
     public static Node slider(String id,String label,int value,int min,int max,int step,String handler){
         return Node.control(id,Kind.RANGE,label,handler,ControlSpec.range(value,min,max,step));
     }
