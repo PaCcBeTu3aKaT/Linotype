@@ -1,6 +1,7 @@
 apply plugin: 'application'
 dependencies {
     implementation project(':cli')
+    implementation project(':linotype')
     implementation 'com.microsoft.playwright:playwright:1.66.0'
 }
 application { mainClass = 'ru.astronika.linotype.checks.BrowserChecks' }
