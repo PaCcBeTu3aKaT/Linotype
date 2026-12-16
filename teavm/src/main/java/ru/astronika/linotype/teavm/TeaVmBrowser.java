@@ -38,7 +38,7 @@ public final class TeaVmBrowser implements Browser.Runtime {
         if (!buttons.some(b => b.dataset.theme === value)) return;
         document.documentElement.dataset.theme = value;
         for (const b of buttons) b.setAttribute('aria-pressed',String(b.dataset.theme === value));
-        if (persist) {try {localStorage.setItem(key,value);} catch {}}
+        if (persist) {try {localStorage.setItem(key,value);} catch (ignored) {}}
         """)
     private static native void applyTheme(String key,String value,boolean persist);
 
@@ -46,7 +46,7 @@ public final class TeaVmBrowser implements Browser.Runtime {
         try {
             const saved = localStorage.getItem(key);
             if (Array.from(document.querySelectorAll('button[data-theme]')).some(b => b.dataset.theme === saved)) return saved;
-        } catch {}
+        } catch (ignored) {}
         return fallback;
         """)
     private static native String savedTheme(String key,String fallback);
@@ -61,12 +61,12 @@ public final class TeaVmBrowser implements Browser.Runtime {
         for (const b of document.querySelectorAll('button[data-pref]')) {
             if(b.dataset.pref===key) b.setAttribute('aria-pressed',String(b.dataset.value===value));
         }
-        if(persist) {try {localStorage.setItem('linotype-pref-'+key,value);} catch {}}
+        if(persist) {try {localStorage.setItem('linotype-pref-'+key,value);} catch (ignored) {}}
         """)
     private static native void applyPreference(String key,String value,boolean persist);
 
     @JSBody(params={"key","fallback"},script="""
-        try {return localStorage.getItem('linotype-pref-'+key)||fallback;} catch {return fallback;}
+        try {return localStorage.getItem('linotype-pref-'+key)||fallback;} catch (ignored) {return fallback;}
         """)
     private static native String savedPreference(String key,String fallback);
 
