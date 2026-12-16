@@ -75,7 +75,7 @@ public final class ClientCompiler {
         for(var e:methods.entrySet()) { locals.clear(); out.append("function h_").append(e.getKey()).append("() "); stmt(e.getValue().getBody()); out.append("\n"); }
         out.append("const handlers = new Map([");
         for(var key:methods.keySet()) out.append("[").append(quote(key)).append(",h_").append(key).append("],");
-        out.append("]);\nfor (const el of document.querySelectorAll('[data-linotype-click]')) {\n  const handler = handlers.get(el.dataset.linotypeClick);\n  if (handler) el.addEventListener('click', handler);\n}\n");
+        out.append("]);\nfor (const el of document.querySelectorAll('[data-linotype-click]')) {\n  const handler = handlers.get(el.dataset.linotypeClick);\n  if (handler) el.addEventListener('click', handler);\n}\nfor (const event of ['input','change']) {\n  for (const el of document.querySelectorAll('[data-linotype-'+event+']')) {\n    const handler = handlers.get(el.getAttribute('data-linotype-'+event));\n    if (handler) el.addEventListener(event,handler);\n  }\n}\n");
         if(themeRuntime) out.append("""
             function themeButtons() { return Array.from(document.querySelectorAll('button[data-theme]')); }
             function applyTheme(key, value, persist) {

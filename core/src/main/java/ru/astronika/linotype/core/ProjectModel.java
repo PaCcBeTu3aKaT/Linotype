@@ -4,13 +4,19 @@ import java.util.*;
 
 /** Target-independent, versioned project data. No DOM, JavaFX or renderer dependency. */
 public record ProjectModel(int schemaVersion, String name, List<Page> pages,
-                           List<Resource> resources, String clientSource) {
+                           List<Resource> resources, String clientSource, String initializer) {
+    public ProjectModel(int schemaVersion,String name,List<Page> pages,List<Resource> resources,String clientSource){
+        this(schemaVersion,name,pages,resources,clientSource,null);
+    }
     public static final int SCHEMA = 1;
 
-    public enum Kind { COLUMN, ROW, GRID, STACK, SECTION, LIST, LIST_ITEM, HEADING, SUBHEADING, TEXT, BUTTON, PAGE_LINK, EXTERNAL_LINK, IMAGE }
+    public enum Kind { COLUMN, ROW, GRID, STACK, SECTION, LIST, LIST_ITEM, HEADING, SUBHEADING, TEXT, BUTTON, TEXT_FIELD, CHECK_BOX, SELECT, RANGE, PAGE_LINK, EXTERNAL_LINK, IMAGE }
 
     public record Node(String id, Kind kind, String text, String reference,
-                       String handler, List<Node> children, NodeStyle style, Map<NodeStyle.Viewport,NodeStyle> responsive) {
+                       String handler, List<Node> children, NodeStyle style, Map<NodeStyle.Viewport,NodeStyle> responsive, ControlSpec control) {
+        public Node(String id,Kind kind,String text,String reference,String handler,List<Node> children,NodeStyle style,Map<NodeStyle.Viewport,NodeStyle> responsive){
+            this(id,kind,text,reference,handler,children,style,responsive,null);
+        }
         public Node(String id, Kind kind, String text, String reference, String handler, List<Node> children) {
             this(id,kind,text,reference,handler,children,NodeStyle.empty(),Map.of());
         }
@@ -35,19 +41,25 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
             } else if (reference != null) throw new IllegalArgumentException("Unexpected reference: " + id);
             if (kind == Kind.EXTERNAL_LINK && (!reference.startsWith("https://") || reference.chars().anyMatch(c -> c <= 32 || c == 127) || reference.contains("\\")))
                 throw new IllegalArgumentException("Expected HTTPS link: " + id);
-            if (kind == Kind.BUTTON) {
+            boolean isControl=Set.of(Kind.TEXT_FIELD,Kind.CHECK_BOX,Kind.SELECT,Kind.RANGE).contains(kind);
+            if(isControl){
+                Objects.requireNonNull(control,"Missing control specification");
+                if(text.isBlank())throw new IllegalArgumentException("Control requires label: "+id);
+                control.validate(kind);
+            }else if(control!=null)throw new IllegalArgumentException("Unexpected control specification");
+            if (kind == Kind.BUTTON || isControl) {
                 if (handler == null) throw new IllegalArgumentException("Missing button handler: " + id);
-                identifier(handler);
+                if(!handler.matches("[A-Za-z][A-Za-z0-9_]*"))throw new IllegalArgumentException("Invalid handler: "+handler);
             } else if (handler != null) throw new IllegalArgumentException("Unexpected handler: " + id);
         }
 
         public Node styled(NodeStyle value) {
-            return new Node(id,kind,text,reference,handler,children,Objects.requireNonNull(value),responsive);
+            return new Node(id,kind,text,reference,handler,children,Objects.requireNonNull(value),responsive,control);
         }
         public Node at(NodeStyle.Viewport viewport,NodeStyle value) {
             var copy=new EnumMap<NodeStyle.Viewport,NodeStyle>(NodeStyle.Viewport.class);
             copy.putAll(responsive);copy.put(viewport,value);
-            return new Node(id,kind,text,reference,handler,children,style,copy);
+            return new Node(id,kind,text,reference,handler,children,style,copy,control);
         }
 
         public static Node container(String id, Kind kind, Node... children) {
@@ -68,6 +80,10 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
 
         public static Node image(String id, String alt, String resource) {
             return new Node(id, Kind.IMAGE, alt, resource, null, List.of());
+        }
+
+        public static Node control(String id,Kind kind,String label,String handler,ControlSpec spec){
+            return new Node(id,kind,label,null,handler,List.of(),NodeStyle.empty(),Map.of(),spec);
         }
 
         public static Node button(String id, String label, String handler) {
@@ -104,6 +120,7 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
             relativePath(clientSource);
             if (!clientSource.endsWith(".java")) throw new IllegalArgumentException("Expected Java client source");
         }
+        if(initializer!=null&&(clientSource==null||!initializer.matches("[A-Za-z][A-Za-z0-9_]*")))throw new IllegalArgumentException("Invalid project initializer");
         var routes = new HashSet<String>();
         for (var p : pages) if (!routes.add(p.route)) throw new IllegalArgumentException("Duplicate route: " + p.route);
         if (!routes.contains("")) throw new IllegalArgumentException("Missing home page");
@@ -117,7 +134,7 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
         if (!ids.add(node.id)) throw new IllegalArgumentException("Duplicate node ID: " + node.id);
         if (node.kind == Kind.PAGE_LINK && !routes.contains(node.reference)) throw new IllegalArgumentException("Unknown route: " + node.reference);
         if (node.kind == Kind.IMAGE && !resources.contains(node.reference)) throw new IllegalArgumentException("Unknown resource: " + node.reference);
-        if (node.handler != null && !client) throw new IllegalArgumentException("Button requires Java client source: " + node.id);
+        if (node.handler != null && !client) throw new IllegalArgumentException("Interactive component requires Java client source: " + node.id);
         for (var child : node.children) validate(child, ids, routes, resources, client, depth + 1);
     }
 

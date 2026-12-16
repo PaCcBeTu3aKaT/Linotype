@@ -11,8 +11,9 @@ tasks.register('installBrowsers', JavaExec) {
     args 'install', '--with-deps', 'chromium', 'firefox', 'webkit'
 }
 tasks.named('run') {
-    dependsOn ':example:generateSite', ':example:generateModelDemo', ':example:generateTeaVmDemo'
+    dependsOn ':example:generateSite', ':example:generateModelDemo', ':example:generateTeaVmDemo', ':example:generateUiDemo'
     args project(':example').layout.buildDirectory.dir('site').get().asFile.absolutePath,
         project(':example').layout.buildDirectory.dir('model-site').get().asFile.absolutePath,
-        project(':example').layout.buildDirectory.dir('teavm-site').get().asFile.absolutePath
+        project(':example').layout.buildDirectory.dir('teavm-site').get().asFile.absolutePath,
+        project(':example').layout.buildDirectory.dir('ui-site').get().asFile.absolutePath
 }

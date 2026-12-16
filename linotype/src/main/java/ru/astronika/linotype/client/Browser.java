@@ -8,6 +8,11 @@ public final class Browser {
 
     public interface Runtime {
         void text(String id, String value);
+        default String value(String id){throw unsupported();}
+        default boolean checked(String id){throw unsupported();}
+        default void setValue(String id,String value){throw unsupported();}
+        default void setChecked(String id,boolean value){throw unsupported();}
+        default void setDisabled(String id,boolean value){throw unsupported();}
         default void setTheme(String key, String value) { throw unsupported(); }
         default void restoreTheme(String key, String fallback) { throw unsupported(); }
         default void setPreference(String key, String value) { throw unsupported(); }
@@ -30,6 +35,11 @@ public final class Browser {
     }
 
     public static void text(String id, String value) { runtime().text(id,value); }
+    public static String value(String id){return runtime().value(id);}
+    public static boolean checked(String id){return runtime().checked(id);}
+    public static void setValue(String id,String value){runtime().setValue(id,value);}
+    public static void setChecked(String id,boolean value){runtime().setChecked(id,value);}
+    public static void setDisabled(String id,boolean value){runtime().setDisabled(id,value);}
     public static void setTheme(String key, String value) { runtime().setTheme(key,value); }
     public static void restoreTheme(String key, String fallback) { runtime().restoreTheme(key,fallback); }
     public static void setPreference(String key, String value) { runtime().setPreference(key,value); }

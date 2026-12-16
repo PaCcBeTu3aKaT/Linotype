@@ -90,7 +90,7 @@ public final class WebExporter {
             }); css.append("}\n");
         }
         if (!classes.isEmpty()) writer.attribute("class", classes);
-        e.attributes().forEach((k,v) -> { if (!k.equals("class")) writer.attribute(k,v); });
+        e.attributes().forEach((k,v) -> { if (!k.equals("class")) writer.attribute(k,v); if(k.equals("data-linotype-input")||k.equals("data-linotype-change"))bindings.add(v); });
         if (e.tag() == Element.Tag.BUTTON && !e.attributes().containsKey("type")) writer.attribute("type", "button");
         if (e.clickHandler() != null) { bindings.add(e.clickHandler()); writer.attribute("data-linotype-click", e.clickHandler()); }
         writer.finish();

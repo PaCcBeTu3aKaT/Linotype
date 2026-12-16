@@ -11,9 +11,12 @@ public final class TeaVmBrowser implements Browser.Runtime {
     }
 
     @JSBody(params={"name","handler"},script="""
-        for (const element of document.querySelectorAll('[data-linotype-click]')) {
-            if (element.getAttribute('data-linotype-click') === name) {
-                element.addEventListener('click', () => handler());
+        for (const event of ['click','input','change']) {
+            const attribute='data-linotype-'+event;
+            for (const element of document.querySelectorAll('['+attribute+']')) {
+                if (element.getAttribute(attribute) === name) {
+                    element.addEventListener(event, () => handler());
+                }
             }
         }
         """)
@@ -32,6 +35,47 @@ public final class TeaVmBrowser implements Browser.Runtime {
     private static native void writeText(String id, String value);
 
     @Override public void text(String id,String value) { writeText(id,value); }
+
+    @JSBody(params={"id"},script="""
+        const node=document.getElementById(id);
+        if(!node || typeof node.value!=='string') throw new Error('Linotype: expected value control '+id);
+        return node.value;
+        """)
+    private static native String readValue(String id);
+
+    @JSBody(params={"id"},script="""
+        const node=document.getElementById(id);
+        if(!node || typeof node.checked!=='boolean') throw new Error('Linotype: expected checkbox '+id);
+        return node.checked;
+        """)
+    private static native boolean readChecked(String id);
+
+    @JSBody(params={"id","value"},script="""
+        const node=document.getElementById(id);
+        if(!node || typeof node.value!=='string') throw new Error('Linotype: expected value control '+id);
+        node.value=value;
+        """)
+    private static native void writeValue(String id,String value);
+
+    @JSBody(params={"id","value"},script="""
+        const node=document.getElementById(id);
+        if(!node || typeof node.checked!=='boolean') throw new Error('Linotype: expected checkbox '+id);
+        node.checked=value;
+        """)
+    private static native void writeChecked(String id,boolean value);
+
+    @JSBody(params={"id","value"},script="""
+        const node=document.getElementById(id);
+        if(!node || typeof node.disabled!=='boolean') throw new Error('Linotype: expected disableable control '+id);
+        node.disabled=value;
+        """)
+    private static native void writeDisabled(String id,boolean value);
+
+    @Override public String value(String id){return readValue(id);}
+    @Override public boolean checked(String id){return readChecked(id);}
+    @Override public void setValue(String id,String value){writeValue(id,value);}
+    @Override public void setChecked(String id,boolean value){writeChecked(id,value);}
+    @Override public void setDisabled(String id,boolean value){writeDisabled(id,value);}
 
     @JSBody(params={"key","value","persist"},script="""
         const buttons = Array.from(document.querySelectorAll('button[data-theme]'));

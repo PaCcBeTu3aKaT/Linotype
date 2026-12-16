@@ -29,10 +29,12 @@ public final class ProjectExporter {
             .rule(".lt-column > *, .lt-row > *, .lt-grid > *, .lt-stack > *","min-width","0","overflow-wrap","anywhere")
             .media("(max-width:600px)",m->m.rule(".lt-grid","grid-template-columns","minmax(0,1fr)"))
             .rule("img","max-width","100%","height","auto")
-            .rule("button","font","inherit")
+            .rule("button,input,select,textarea","font","inherit")
+            .rule(".lt-control","display","flex","flex-direction","column","gap","6px","min-width","0")
+            .rule(".lt-control input:not([type=checkbox]), .lt-control select","max-width","100%","min-height","36px")
             .rule("a:focus-visible,button:focus-visible","outline","2px solid currentColor","outline-offset","3px");
         var styles=new ModelStyles();
-        var site = new Website(css, client, null, null, null, model.name(), backend);
+        var site = new Website(css, client, null, null, model.initializer(), model.name(), backend);
         for (var page : model.pages()) {
             String base = "../".repeat(page.route().isEmpty() ? 0 : page.route().split("/").length);
             site.addPage(page.route(), new Page(page.title(), page.language(), main(render(page.root(), base, styles))));
@@ -59,6 +61,7 @@ public final class ProjectExporter {
             case SUBHEADING -> subheading(node.text());
             case TEXT -> paragraph(node.text());
             case BUTTON -> button(node.text()).onClick(node.handler());
+            case TEXT_FIELD,CHECK_BOX,SELECT,RANGE -> renderControl(node);
             case PAGE_LINK -> link(node.text(), Website.pageUrl(base + node.reference()));
             case EXTERNAL_LINK -> link(node.text(), node.reference());
             case IMAGE -> image(base + "assets/" + node.reference(), node.text());
@@ -68,6 +71,28 @@ public final class ProjectExporter {
             String classes=element.attributes().getOrDefault("class","");
             element=element.cssClass((classes+" "+appearance).strip());
         }
-        return element.id(node.id());
+        element=element.id(node.id());
+        if(node.control()!=null)return Element.node(Element.Tag.LABEL,span(node.text()),element).cssClass("lt-control");
+        return element;
+    }
+
+    private static Element renderControl(ProjectModel.Node node){
+        var spec=node.control();
+        Element control=switch(node.kind()){
+            case TEXT_FIELD -> Element.node(Element.Tag.INPUT).attr("type","text").attr("value",spec.value()).onInput(node.handler());
+            case CHECK_BOX -> {
+                var input=Element.node(Element.Tag.INPUT).attr("type","checkbox").onChange(node.handler());
+                yield spec.value().equals("true")?input.attr("checked","checked"):input;
+            }
+            case SELECT -> Element.node(Element.Tag.SELECT,spec.choices().stream().map(choice->{
+                var option=Element.text(Element.Tag.OPTION,choice.label()).attr("value",choice.value());
+                return choice.value().equals(spec.value())?option.attr("selected","selected"):option;
+            }).toArray(Element[]::new)).onChange(node.handler());
+            case RANGE -> Element.node(Element.Tag.INPUT).attr("type","range").attr("value",spec.value())
+                .attr("min",Integer.toString(spec.min())).attr("max",Integer.toString(spec.max()))
+                .attr("step",Integer.toString(spec.step())).onInput(node.handler());
+            default -> throw new IllegalArgumentException("Not a control");
+        };
+        return spec.disabled()?control.attr("disabled","disabled"):control;
     }
 }

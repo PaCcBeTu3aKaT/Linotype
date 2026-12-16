@@ -17,11 +17,15 @@ public record Element(Tag tag, String id, String text, Map<String,String> style,
         if(id!=null && !id.matches("[A-Za-z][A-Za-z0-9_-]*")) throw new IllegalArgumentException("Invalid ID: "+id);
         if(clickHandler!=null && (tag!=Tag.BUTTON || !clickHandler.matches("[A-Za-z][A-Za-z0-9_]*"))) throw new IllegalArgumentException("Invalid click handler");
         attributes.forEach(Element::validateAttribute);
+        if((attributes.containsKey("data-linotype-input")||attributes.containsKey("data-linotype-change"))&&!Set.of(Tag.INPUT,Tag.SELECT,Tag.TEXTAREA).contains(tag))throw new IllegalArgumentException("Input/change event requires a form control");
         if ((tag==Tag.IMG || tag==Tag.BR || tag==Tag.INPUT) && (!text.isEmpty() || !children.isEmpty())) throw new IllegalArgumentException("Void element has content");
     }
     private static void validateAttribute(String key,String value) {
         Objects.requireNonNull(value);
-        if (!key.matches("class|href|src|alt|title|width|height|loading|role|tabindex|for|name|type|maxlength|required|rows|action|method|enctype|value|aria-[a-z-]+|data-[a-z0-9-]+") || key.equals("data-linotype-click")) throw new IllegalArgumentException("Unsupported attribute: "+key);
+        if (!key.matches("class|href|src|alt|title|width|height|loading|role|tabindex|for|name|type|maxlength|required|checked|selected|disabled|min|max|step|rows|action|method|enctype|value|aria-[a-z-]+|data-[a-z0-9-]+") || key.equals("data-linotype-click")) throw new IllegalArgumentException("Unsupported attribute: "+key);
+        if(key.equals("data-linotype-input")||key.equals("data-linotype-change")){
+            if(!value.matches("[A-Za-z][A-Za-z0-9_]*"))throw new IllegalArgumentException("Invalid event handler");
+        }
         if (key.equals("href") || key.equals("src") || key.equals("action")) {
             if (value.isBlank() || value.chars().anyMatch(c->c<=32 || c==127) || value.contains("\\") || value.startsWith("//") || (value.contains(":") && !value.startsWith("https://") && !((key.equals("href") || key.equals("action")) && value.matches("mailto:[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+")))) throw new IllegalArgumentException("Unsafe URL: "+value);
         }
@@ -78,6 +82,8 @@ public record Element(Tag tag, String id, String text, Map<String,String> style,
     public Element id(String id) { return new Element(tag,id,text,style,children,clickHandler,attributes); }
     public Element styled(Style style) { return new Element(tag,id,text,style.snapshot(),children,clickHandler,attributes); }
     public Element onClick(String method) { return new Element(tag,id,text,style,children,Objects.requireNonNull(method),attributes); }
+    public Element onInput(String method){return attr("data-linotype-input",method);}
+    public Element onChange(String method){return attr("data-linotype-change",method);}
     public Element cssClass(String value) { return attr("class",value); }
     public Element attr(String key,String value) { var copy=new LinkedHashMap<>(attributes);copy.put(key,value);return new Element(tag,id,text,style,children,clickHandler,copy); }
 }

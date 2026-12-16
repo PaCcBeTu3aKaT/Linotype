@@ -20,6 +20,7 @@ public final class BrowserChecks {
         try(var counter = new PreviewServer(Path.of(args[0]), 0);
             var model = new PreviewServer(Path.of(args[1]), 0);
             var teavm = new PreviewServer(Path.of(args[2]), 0);
+            var ui = new PreviewServer(Path.of(args[3]), 0);
             var playwright = Playwright.create()) {
             for(var type : List.of(playwright.chromium(),playwright.firefox(),playwright.webkit())) {
                 try(var browser=type.launch()) {
@@ -61,6 +62,27 @@ public final class BrowserChecks {
                             page.locator("[data-linotype-click=add]").click();
                             page.locator("[data-linotype-click=reset]").click();
                             require(page.locator("#count").innerText().equals("0"),"TeaVM reset");
+                            page.navigate(ui.address().toString());
+                            require(page.locator("#greeting").innerText().equals("Hello"),"UI initial greeting");
+                            page.locator("#name").fill("Kit");
+                            require(page.locator("#greeting").innerText().equals("Hello, Kit"),"reactive name");
+                            page.locator("#mode").selectOption("advanced");
+                            require(page.locator("#selected").innerText().equals("Advanced"),"reactive select");
+                            page.locator("#amount").focus();
+                            page.locator("#amount").press("End");
+                            require(page.locator("#quantity").innerText().equals("10"),"reactive slider");
+                            page.locator("#add").click();
+                            require(page.locator("#total").innerText().equals("20"),"reactive calculation");
+                            page.locator("#enabled").uncheck();
+                            require(page.locator("#add").isDisabled(),"reactive disabled");
+                            page.locator("#reset").click();
+                            require(page.locator("#total").innerText().equals("0"),"UI reset");
+                            require(page.locator("#name").inputValue().isEmpty(),"name reset");
+                            require(page.locator("#enabled").isChecked(),"checkbox reset");
+                            require(page.locator("#mode").inputValue().equals("basic"),"select reset");
+                            require(page.locator("#amount").inputValue().equals("3"),"slider reset");
+                            require(page.locator("#add").isEnabled(),"button reset");
+                            require(Boolean.TRUE.equals(page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")),"UI horizontal overflow");
                             require(errors.isEmpty(),"browser errors: "+errors);
                             System.out.println("PASS "+type.name()+" "+width+"px");
                         }

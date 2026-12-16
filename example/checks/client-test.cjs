@@ -7,7 +7,7 @@ const file = path.resolve(__dirname, '../build/site/client.js');
 const targets = {counter:{textContent:'0'},message:{textContent:''},toggle:{textContent:'Состояние: выключено'}};
 const click = {};
 const buttons = ['increment','reset','toggle'].map(name=>({dataset:{linotypeClick:name}, addEventListener(type, fn){assert.equal(type,'click');click[name]=fn;}}));
-const document={getElementById(id){assert.ok(targets[id]);return targets[id];},querySelectorAll(selector){assert.equal(selector,'[data-linotype-click]');return buttons;}};
+const document={getElementById(id){assert.ok(targets[id]);return targets[id];},querySelectorAll(selector){return selector==='[data-linotype-click]'?buttons:[];}};
 vm.runInNewContext(fs.readFileSync(file,'utf8'),{document});
 for(let i=0;i<5;i++) click.increment();
 assert.equal(targets.counter.textContent,'5');assert.equal(targets.message.textContent,'Пять нажатий!');
