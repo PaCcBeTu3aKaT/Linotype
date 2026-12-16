@@ -27,3 +27,14 @@ JSON — версия 1 формата модели для будущей Сту
 Модули: core (модель и JSON), linotype (веб-экспорт, компилятор и существующий API), cli (CLI и preview), example. Maven: ru.astronika:linotype-core и ru.astronika:linotype версии 0.5.0-alpha.
 
 Лицензия движка ещё не утверждена. TeaVM, WASM, 2D/3D-сцены и Студия — дальнейшая работа.
+
+## Проверки совместимости
+
+Отдельный workflow Linotype compatibility проверяет два демонстрационных сайта в Chromium, Firefox и WebKit через Playwright Java. Для локального запуска:
+
+```bash
+bash ./gradlew -PbrowserChecks=true :browser-checks:installBrowsers
+bash ./gradlew -PbrowserChecks=true :browser-checks:run
+```
+
+Эксперимент TeaVM 0.17.0 расположен в experiments/teavm. Отдельно проверяется байткод Java 21 и Java 27, коллекции, records и lambda. Он не подключается к обычной сборке или экспортёру. Успех эксперимента не означает поддержку всей стандартной библиотеки Java и не является интеграцией TeaVM в API Линотипа.

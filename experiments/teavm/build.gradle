@@ -1,0 +1,14 @@
+plugins {
+    id 'java'
+    id 'org.teavm' version '0.17.0'
+}
+repositories { mavenCentral() }
+java { toolchain { languageVersion = JavaLanguageVersion.of(27) } }
+tasks.withType(JavaCompile).configureEach {
+    options.release = providers.gradleProperty('probeRelease').map { Integer.parseInt(it) }.orElse(27)
+    options.encoding = 'UTF-8'
+}
+teavm {
+    all { mainClass = 'ru.astronika.linotype.probe.Main' }
+    js { targetFileName = 'probe.js' }
+}

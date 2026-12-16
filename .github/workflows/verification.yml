@@ -1,0 +1,39 @@
+name: Linotype compatibility
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: oracle
+          java-version: '27'
+      - name: Install Playwright browsers
+        run: bash ./gradlew --no-daemon -PbrowserChecks=true :browser-checks:installBrowsers
+      - name: Real browser tests
+        run: bash ./gradlew --no-daemon -PbrowserChecks=true :browser-checks:run
+  teavm:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bytecode: [21, 27]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: oracle
+          java-version: '27'
+      - name: Compile TeaVM compatibility probe
+        run: bash ./gradlew --no-daemon -p experiments/teavm -PprobeRelease=${{ matrix.bytecode }} -Pteavm.js.moduleType=COMMON_JS generateJavaScript
+      - name: Execute generated JavaScript
+        run: |
+          set -o pipefail
+          node -e 'require(process.argv[1]).main([])' "$PWD/experiments/teavm/build/generated/teavm/js/probe.js" | grep -Fx 'TEAVM_PROBE_OK=20'

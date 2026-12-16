@@ -1,2 +1,3 @@
 rootProject.name = 'linotype-project'
 include 'core', 'linotype', 'cli', 'example'
+if (providers.gradleProperty('browserChecks').orNull == 'true') include 'browser-checks'
