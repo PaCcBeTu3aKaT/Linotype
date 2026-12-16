@@ -1,0 +1,25 @@
+name: Linotype CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: oracle
+          java-version: '27'
+      - name: Build, test and generate
+        run: bash ./gradlew --no-daemon check :example:generateSite :linotype:publishToMavenLocal
+      - name: Test generated JavaScript
+        run: node example/checks/client-test.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linotype-library
+          path: linotype/build/libs/*.jar

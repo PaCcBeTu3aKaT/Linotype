@@ -1,0 +1,9 @@
+apply plugin: 'application'
+dependencies { implementation project(':linotype') }
+application { mainClass = 'ru.astronika.example.Main' }
+tasks.register('generateSite', JavaExec) {
+    group = 'build'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = application.mainClass
+    args file('src/main/java/ru/astronika/example/Counter.java').absolutePath, layout.buildDirectory.dir('site').get().asFile.absolutePath
+}

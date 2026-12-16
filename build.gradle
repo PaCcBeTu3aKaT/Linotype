@@ -1,0 +1,25 @@
+subprojects {
+    apply plugin: 'java'
+    group = 'ru.astronika'
+    version = '0.4.1-alpha'
+    java { toolchain { languageVersion = JavaLanguageVersion.of(27) } }
+    repositories { mavenCentral() }
+    tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+    tasks.withType(Test).configureEach { useJUnitPlatform() }
+}
+
+// Browser markup is generated in build/; production Java must not embed ready-made tags.
+tasks.register('verifyGeneratedMarkup') {
+    group = 'verification'
+    doLast {
+        def sources = subprojects.collectMany { p -> p.fileTree('src/main').files.toList() }
+        def markup = ~/(?i)"\s*<(?:!doctype\b|\/?(?:html|head|body|meta|title|link|script|div|span|section|main|header|footer|nav|p|h[1-6]|a|img|button|ul|li|style)\b)[^"\r\n]*/
+        sources.findAll { it.isFile() }.each { f ->
+            if (f.name.toLowerCase(Locale.ROOT) ==~ /.*\.html?/) throw new GradleException("Handwritten markup file: $f")
+            if (f.name.endsWith('.java') && (f.getText('UTF-8') =~ markup).find()) throw new GradleException("Embedded markup fragment: $f")
+        }
+    }
+}
+subprojects {
+    tasks.named('check') { dependsOn rootProject.tasks.named('verifyGeneratedMarkup') }
+}
