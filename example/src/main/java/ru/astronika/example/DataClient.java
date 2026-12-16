@@ -23,7 +23,10 @@ public final class DataClient {
         sorted.sort(Comparator.comparing(i->i.cells().getFirst()));
         rows.set(rows.get().withItems(sorted));
     }
-    public static void filter(){rows.set(rows.get().withItems(List.of(all.get(1))));}
+    public static void filter(){
+        rows.set(rows.get().withItems(List.of(all.get(1))));
+        Browser.text("selection",rows.get().selectedKey().isEmpty()?"None":rows.get().selectedKey());
+    }
     public static void restore(){rows.set(rows.get().withItems(all));}
     public static void refresh(){
         var key=DataViews.selectedKey("files");

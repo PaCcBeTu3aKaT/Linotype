@@ -36,7 +36,7 @@ final class DataRenderer {
         return list(values.stream().map(i->{
             if(tree&&!i.children().isEmpty()){
                 var branch=node(DETAILS,node(SUMMARY,span(i.cells().getFirst())),
-                    group(choice(i,selected),items(i.children(),selected,true)));
+                    group(choice(i,selected),items(i.children(),selected,true))).attr("data-lt-branch",i.key());
                 if(i.expanded())branch=branch.attr("open","open");
                 return listItem(branch);
             }
