@@ -7,16 +7,27 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
                            List<Resource> resources, String clientSource) {
     public static final int SCHEMA = 1;
 
-    public enum Kind { COLUMN, ROW, SECTION, HEADING, SUBHEADING, TEXT, BUTTON, PAGE_LINK, EXTERNAL_LINK, IMAGE }
+    public enum Kind { COLUMN, ROW, GRID, STACK, SECTION, LIST, LIST_ITEM, HEADING, SUBHEADING, TEXT, BUTTON, PAGE_LINK, EXTERNAL_LINK, IMAGE }
 
     public record Node(String id, Kind kind, String text, String reference,
-                       String handler, List<Node> children) {
+                       String handler, List<Node> children, NodeStyle style, Map<NodeStyle.Viewport,NodeStyle> responsive) {
+        public Node(String id, Kind kind, String text, String reference, String handler, List<Node> children) {
+            this(id,kind,text,reference,handler,children,NodeStyle.empty(),Map.of());
+        }
         public Node {
             identifier(id);
             Objects.requireNonNull(kind);
             Objects.requireNonNull(text);
             children = List.copyOf(children);
-            boolean container = Set.of(Kind.COLUMN, Kind.ROW, Kind.SECTION).contains(kind);
+            style=style==null?NodeStyle.empty():style;
+            var variants=new EnumMap<NodeStyle.Viewport,NodeStyle>(NodeStyle.Viewport.class);
+            if(responsive!=null)responsive.forEach((key,value)->variants.put(Objects.requireNonNull(key),Objects.requireNonNull(value)));
+            responsive=Collections.unmodifiableMap(variants);
+            boolean container = Set.of(Kind.COLUMN, Kind.ROW, Kind.GRID, Kind.STACK, Kind.SECTION, Kind.LIST, Kind.LIST_ITEM).contains(kind);
+            if(kind==Kind.LIST && children.stream().anyMatch(child->child.kind()!=Kind.LIST_ITEM))
+                throw new IllegalArgumentException("List requires list items: "+id);
+            if(kind!=Kind.LIST && children.stream().anyMatch(child->child.kind()==Kind.LIST_ITEM))
+                throw new IllegalArgumentException("List item requires list parent: "+id);
             if (!container && !children.isEmpty()) throw new IllegalArgumentException("Leaf node has children: " + id);
             if (container && !text.isEmpty()) throw new IllegalArgumentException("Container has text: " + id);
             if (Set.of(Kind.PAGE_LINK, Kind.EXTERNAL_LINK, Kind.IMAGE).contains(kind)) {
@@ -28,6 +39,15 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
                 if (handler == null) throw new IllegalArgumentException("Missing button handler: " + id);
                 identifier(handler);
             } else if (handler != null) throw new IllegalArgumentException("Unexpected handler: " + id);
+        }
+
+        public Node styled(NodeStyle value) {
+            return new Node(id,kind,text,reference,handler,children,Objects.requireNonNull(value),responsive);
+        }
+        public Node at(NodeStyle.Viewport viewport,NodeStyle value) {
+            var copy=new EnumMap<NodeStyle.Viewport,NodeStyle>(NodeStyle.Viewport.class);
+            copy.putAll(responsive);copy.put(viewport,value);
+            return new Node(id,kind,text,reference,handler,children,style,copy);
         }
 
         public static Node container(String id, Kind kind, Node... children) {
@@ -64,6 +84,7 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
             if (language == null || !language.matches("[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*"))
                 throw new IllegalArgumentException("Invalid language");
             Objects.requireNonNull(root);
+            if(root.kind()==Kind.LIST_ITEM)throw new IllegalArgumentException("List item cannot be page root");
         }
     }
 

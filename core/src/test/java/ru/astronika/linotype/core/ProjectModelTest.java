@@ -24,6 +24,24 @@ class ProjectModelTest {
         assertThrows(Exception.class, () -> ProjectCodec.read(file));
     }
 
+    @Test void styledModelsRoundTripAndLegacyNodesLoad() throws Exception {
+        var original=model(container("grid",Kind.GRID,text("one",Kind.TEXT,"One"))
+            .styled(NodeStyle.empty().with(NodeStyle.Property.GRID_COLUMNS,3))
+            .at(NodeStyle.Viewport.PHONE,NodeStyle.empty().with(NodeStyle.Property.GRID_COLUMNS,1)));
+        var file=temp.resolve("styled.json");
+        ProjectCodec.write(original,file);
+        assertEquals(original,ProjectCodec.read(file));
+        Files.writeString(file,"""
+            {"schemaVersion":1,"name":"Old","pages":[{"route":"","title":"Home","language":"en",
+             "root":{"id":"root","kind":"TEXT","text":"Old","reference":null,"handler":null,"children":[]}}],
+             "resources":[],"clientSource":null}
+            """);
+        assertEquals(NodeStyle.empty(),ProjectCodec.read(file).pages().getFirst().root().style());
+        assertThrows(IllegalArgumentException.class,()->NodeStyle.empty().with(NodeStyle.Property.BACKGROUND,"url(evil)"));
+        assertThrows(IllegalArgumentException.class,()->NodeStyle.empty().with(NodeStyle.Property.GRID_COLUMNS,0));
+        assertThrows(IllegalArgumentException.class,()->container("list",Kind.LIST,text("bad",Kind.TEXT,"bad")));
+    }
+
     @Test void rejectsInvalidRoutesIdsAndReferences() {
         assertThrows(IllegalArgumentException.class, () -> model(container("root", Kind.COLUMN, text("root", Kind.TEXT, "Duplicate"))));
         assertThrows(IllegalArgumentException.class, () -> model(link("bad", "Missing", "missing")));

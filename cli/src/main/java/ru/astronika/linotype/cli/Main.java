@@ -13,7 +13,7 @@ import java.util.*;
 import java.util.concurrent.Callable;
 import static ru.astronika.linotype.core.ProjectModel.Node.*;
 
-@Command(name="linotype", version="Linotype 0.5.1 Alpha", mixinStandardHelpOptions=true,
+@Command(name="linotype", version="Linotype 0.5.2 Alpha", mixinStandardHelpOptions=true,
     description="Java web project tools",
     subcommands={Main.Init.class, Main.Check.class, Main.Build.class, Main.Preview.class})
 public final class Main implements Runnable {

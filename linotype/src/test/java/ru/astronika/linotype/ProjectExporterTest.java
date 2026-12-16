@@ -25,6 +25,21 @@ class ProjectExporterTest {
         assertFalse(Files.exists(dest.resolve("assets/client.js")));
     }
 
+    @Test void exportsScopedResponsiveAppearance() throws Exception {
+        var base=ru.astronika.linotype.core.NodeStyle.empty().with(ru.astronika.linotype.core.NodeStyle.Property.GRID_COLUMNS,3);
+        var phone=base.with(ru.astronika.linotype.core.NodeStyle.Property.GRID_COLUMNS,1);
+        var node=container("root",Kind.GRID,text("child",Kind.TEXT,"One")).styled(base)
+            .at(ru.astronika.linotype.core.NodeStyle.Viewport.PHONE,phone);
+        var model=new ProjectModel(1,"Styled",List.of(new Page("","Home","en",node)),List.of(),null);
+        var out=temp.resolve("styled");
+        ProjectExporter.build(model,temp,out);
+        var css=Files.readString(out.resolve("assets/style.css"));
+        assertTrue(css.contains("repeat(3,minmax(0,1fr))"));
+        assertTrue(css.contains("@media (max-width:600px)"));
+        assertTrue(css.contains(".lt-appearance-0"));
+        assertTrue(Files.readString(out.resolve("index.html")).contains("lt-grid lt-appearance-0"));
+    }
+
     @Test void acceptsAlternateCompilerBackend() throws Exception {
         Files.writeString(temp.resolve("Client.java"), "class Client {}");
         var project = new ProjectModel(1, "Site", List.of(new Page("", "Home", "en", button("btn", "Click", "run"))), List.of(), "Client.java");

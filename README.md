@@ -1,6 +1,6 @@
 # Линотип / Linotype
 
-Java-ориентированный движок веб-приложений Астроники. Версия 0.5.1 Alpha.
+Java-ориентированный движок веб-приложений Астроники. Версия 0.5.2 Alpha.
 
 ## Сборка
 
@@ -24,7 +24,7 @@ cli/build/install/linotype/bin/linotype preview demo/dist
 
 JSON — версия 1 формата модели для будущей Студии, не обязательный язык авторинга. `build` требует новый или пустой каталог вывода; `preview` обслуживает только готовый каталог на 127.0.0.1, без автоматической пересборки. Компиляция — source-js, дополнительные доверенные бэкенды подключаются через ServiceLoader.
 
-Модули: core (модель и JSON), linotype (веб-экспорт, компилятор и существующий API), cli (CLI и preview), example. Maven: ru.astronika:linotype-core и ru.astronika:linotype версии 0.5.1-alpha.
+Модули: core (модель и JSON), linotype (веб-экспорт, компилятор и существующий API), cli (CLI и preview), example. Maven: ru.astronika:linotype-core и ru.astronika:linotype версии 0.5.2-alpha.
 
 Лицензия движка ещё не утверждена. WASM, 2D/3D-сцены и Студия — дальнейшая работа.
 
@@ -62,4 +62,8 @@ Java-проект должен указывать отдельный Java-фай
 
 Для лёгкого CLI без зависимостей TeaVM: `bash ./gradlew -Plightweight=true :cli:installDist`. Старый компилятор source-js остаётся по умолчанию. Java-логика не исполняется на JVM при компиляции клиентского кода; Java-провайдер модели по-прежнему требует явного доверия. Компилятор не является песочницей.
 
-Java-пример: `example/src/main/java/ru/astronika/example/AdvancedClient.java`, выход `example/build/teavm-site/`. Maven-артефакт: `ru.astronika:linotype-teavm:0.5.1-alpha`.
+Java-пример: `example/src/main/java/ru/astronika/example/AdvancedClient.java`, выход `example/build/teavm-site/`. Maven-артефакт: `ru.astronika:linotype-teavm:0.5.2-alpha`.
+
+## Модель интерфейса (0.5.2 Alpha)
+
+Добавлены GRID, STACK, LIST и LIST_ITEM, неизменяемые NodeStyle и адаптивные варианты PHONE (до 600 px) и TABLET (до 900 px). Свойства модели типизированы перечнем допустимых значений, не содержат готового CSS. Экспортёр повторно использует классы одинаковых наборов оформления. Старые JSON-проекты схемы 1 загружаются с пустыми стилями; новые поля расширяют схему аддитивно (старые движки могут их отклонить). Пример ModelDemo показывает адаптивную сетку. Темы, реактивность и полноценный редактор — дальнейшая работа.

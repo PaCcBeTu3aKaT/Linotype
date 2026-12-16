@@ -31,6 +31,9 @@ public final class BrowserChecks {
                             require(Boolean.TRUE.equals(page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")),"counter horizontal overflow");
                             page.navigate(model.address().toString());
                             require(page.locator("h1").innerText().equals("Java model"),"model home");
+                            var columns=(Number)page.locator("#cards").evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length");
+                            require(columns.intValue()==(width<=600?1:2),"responsive model grid");
+                            require(page.locator("#cards").evaluate("e => getComputedStyle(e).gap").equals(width<=600?"8px":"20px"),"responsive model gap");
                             page.locator("#details").click();
                             require(page.locator("h1").innerText().equals("Details"),"model route");
                             page.locator("#home").click();
