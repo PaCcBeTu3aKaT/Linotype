@@ -5,7 +5,9 @@ import picocli.CommandLine.*;
 import ru.astronika.linotype.core.ProjectCodec;
 import ru.astronika.linotype.core.ProjectModel;
 import ru.astronika.linotype.core.ProjectModel.*;
-import ru.astronika.linotype.client.ClientBackends;
+import ru.astronika.linotype.client.*;
+import ru.astronika.linotype.core.BuildReport;
+import ru.astronika.linotype.core.BuildDiagnostic;
 import ru.astronika.linotype.web.ProjectExporter;
 import java.io.IOException;
 import java.nio.file.*;
@@ -13,13 +15,18 @@ import java.util.*;
 import java.util.concurrent.Callable;
 import static ru.astronika.linotype.core.ProjectModel.Node.*;
 
-@Command(name="linotype", version="Linotype 0.5.3 Alpha", mixinStandardHelpOptions=true,
+@Command(name="linotype", version="Linotype 0.5.4 Alpha", mixinStandardHelpOptions=true,
     description="Java web project tools",
     subcommands={Main.Init.class, Main.Check.class, Main.Build.class, Main.Preview.class, Main.Dev.class})
 public final class Main implements Runnable {
     @Spec Model.CommandSpec spec;
     public static void main(String[] args) { System.exit(execute(args)); }
-    public static int execute(String... args) { return new CommandLine(new Main()).execute(args); }
+    public static int execute(String... args) {
+        return new CommandLine(new Main()).setExecutionExceptionHandler((ex,command,parse)->{
+            command.getErr().println("Linotype: "+Objects.toString(ex.getMessage(),ex.getClass().getSimpleName()));
+            return 1;
+        }).execute(args);
+    }
     @Override public void run() { spec.commandLine().usage(System.out); }
 
     @Command(name="init", mixinStandardHelpOptions=true, description="Create a Java project or a JSON model")
@@ -70,14 +77,63 @@ public final class Main implements Runnable {
         @Parameters(index="0", description="Project JSON or trusted Java provider file") Path project;
         @Option(names="--backend", defaultValue="source-js", description="Client compiler: source-js or teavm") String backend;
         @Option(names="--trusted-java", description="Explicitly allow executing a local Java provider (not sandboxed)") boolean trustedJava;
+        @Option(names="--report-json",description="Print structured build report to stderr") boolean reportJson;
+        @Option(names="--no-cache",description="Disable development-session client compilation cache") boolean noCache;
+        private ClientBackend selectedBackend;
+
+        private ClientBackend compiler() {
+            if(selectedBackend==null) {
+                var actual=ClientBackends.find(backend);
+                selectedBackend=this instanceof Dev && !noCache &&
+                    Set.of("source-js","teavm").contains(actual.id()) ? new SessionCompilerCache(actual) : actual;
+            }
+            return selectedBackend;
+        }
+
         void generate(Path out) throws IOException {
             Path file = project.toAbsolutePath().normalize();
+            var stages=new ArrayList<BuildReport.Stage>();
+            var diagnostics=new ArrayList<BuildDiagnostic>();
+            String stage="project";
+            long started=System.nanoTime();
+            boolean[] cacheHit={false};
+            long[] compileTime={0};
+            boolean[] compiled={false};
+            boolean success=false;
+            try {
             ProjectModel model;
             if(file.toString().endsWith(".java")) {
                 if(!trustedJava) throw new IOException("Java provider execution requires --trusted-java");
                 model=JavaProjectLoader.load(file);
             } else model=ProjectCodec.read(file);
-            ProjectExporter.build(model, file.getParent(), out, ClientBackends.find(backend));
+            stages.add(new BuildReport.Stage(stage,(System.nanoTime()-started)/1_000_000));
+            stage="export";started=System.nanoTime();
+            var actual=compiler();
+            ClientBackend timed=new ClientBackend(){
+                public String id(){return actual.id();}
+                public ClientCompiler.Result compile(Path source)throws IOException{
+                    long begin=System.nanoTime();
+                    try{return actual.compile(source);}
+                    finally{
+                        compiled[0]=true;
+                        compileTime[0]=(System.nanoTime()-begin)/1_000_000;
+                        cacheHit[0]=actual instanceof SessionCompilerCache cache && cache.lastHit();
+                    }
+                }
+            };
+            ProjectExporter.build(model,file.getParent(),out,timed);
+            success=true;
+            } catch(IOException|RuntimeException ex){
+                diagnostics.addAll(CompilationDiagnostics.from(ex,stage,file.toString()));
+                throw ex;
+            } finally {
+                long elapsed=(System.nanoTime()-started)/1_000_000;
+                if(compiled[0])stages.add(new BuildReport.Stage("client",compileTime[0]));
+                stages.add(new BuildReport.Stage(stage,Math.max(0,elapsed-(compiled[0]?compileTime[0]:0))));
+                var report=new BuildReport(success,backend,cacheHit[0],stages,diagnostics);
+                if(reportJson)System.err.println(report.json());
+                else if(success)System.out.println("Build stages: "+stages.stream().map(t->t.name()+" "+t.milliseconds()+"ms").toList()+(cacheHit[0]?" (client cache hit)":""));
+            }
         }
     }
 

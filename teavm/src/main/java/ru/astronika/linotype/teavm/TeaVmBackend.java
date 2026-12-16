@@ -137,8 +137,8 @@ public final class TeaVmBackend implements ClientBackend {
     }
 
     private static void failOnErrors(DiagnosticCollector<JavaFileObject> diagnostics) throws IOException {
-        var errors=diagnostics.getDiagnostics().stream().filter(d->d.getKind()==Diagnostic.Kind.ERROR).toList();
-        if(!errors.isEmpty()) throw new IOException("Java client compilation failed: "+errors);
+        try {CompilationDiagnostics.requireValid(diagnostics,"client-java");}
+        catch(CompilationDiagnostics ex){throw new IOException(ex.getMessage(),ex);}
     }
 
     private static String bootstrap(Metadata data) {

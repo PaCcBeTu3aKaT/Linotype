@@ -24,7 +24,9 @@ final class JavaProjectLoader {
             try (var manager=compiler.getStandardFileManager(diagnostics,Locale.ROOT,StandardCharsets.UTF_8)) {
                 var options=List.of("-proc:none","-classpath",System.getProperty("java.class.path"),"-d",out.toString());
                 if (!compiler.getTask(null,manager,diagnostics,options,null,manager.getJavaFileObjects(source)).call()) {
-                    throw new IOException("Project provider compilation failed: "+diagnostics.getDiagnostics());
+                    try {ru.astronika.linotype.client.CompilationDiagnostics.requireValid(diagnostics,"project-java");}
+                    catch(ru.astronika.linotype.client.CompilationDiagnostics ex){throw new IOException(ex.getMessage(),ex);}
+                    throw new IOException("Project provider compilation failed");
                 }
             }
             if (!Files.isRegularFile(out.resolve(className+".class"))) throw new IOException("Provider must be in the unnamed package: "+className);

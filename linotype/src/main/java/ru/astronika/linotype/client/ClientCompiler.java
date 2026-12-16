@@ -38,13 +38,20 @@ public final class ClientCompiler {
             var task=(JavacTask)compiler.getTask(null,manager,diagnostics,List.of("-proc:none","-classpath",System.getProperty("java.class.path")),null,manager.getJavaFileObjects(source));
             var units=task.parse().iterator();
             var unit=units.next();
+            CompilationDiagnostics.requireValid(diagnostics,"client-java");
             // Collect the user-declared members before javac inserts a synthetic constructor.
             if(unit.getTypeDecls().size()!=1 || !(unit.getTypeDecls().getFirst() instanceof ClassTree cls) || cls.getKind()!=Tree.Kind.CLASS) throw error("Expected one client class");
             var members=List.copyOf(cls.getMembers());
             task.analyze();
-            for(var d:diagnostics.getDiagnostics()) if(d.getKind()==Diagnostic.Kind.ERROR) throw error(d.getLineNumber()+": "+d.getMessage(Locale.ROOT));
+            CompilationDiagnostics.requireValid(diagnostics,"client-java");
             var c=new ClientCompiler(); c.trees=Trees.instance(task); c.unit=unit;
-            return c.emit(cls,members);
+            try {return c.emit(cls,members);}
+            catch(CompilationDiagnostics ex){throw ex;}
+            catch(IllegalArgumentException ex){
+                throw new CompilationDiagnostics(List.of(new ru.astronika.linotype.core.BuildDiagnostic(
+                    "linotype.unsupported",ru.astronika.linotype.core.BuildDiagnostic.Severity.ERROR,
+                    "client-js",source.toString(),-1,-1,ex.getMessage())));
+            }
         }
     }
     private Result emit(ClassTree cls,List<? extends Tree> members) {

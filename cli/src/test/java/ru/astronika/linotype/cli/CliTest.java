@@ -31,6 +31,25 @@ class CliTest {
         assertTrue(Files.readString(out.resolve("index.html")).contains("Kit &quot;demo&quot;"));
     }
 
+    @Test void structuredReportIncludesSourceDiagnostics() throws Exception {
+        Path source=Files.writeString(temp.resolve("Broken.java"),"""
+            public class Broken {
+                public static void project(){int count="wrong";}
+            }
+            """);
+        var original=System.err;
+        var bytes=new java.io.ByteArrayOutputStream();
+        try(var capture=new java.io.PrintStream(bytes,true,java.nio.charset.StandardCharsets.UTF_8)){
+            System.setErr(capture);
+            assertNotEquals(0,Main.execute("check",source.toString(),"--trusted-java","--report-json"));
+        }finally{System.setErr(original);}
+        String output=bytes.toString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(output.contains("\"success\":false"),output);
+        assertTrue(output.contains("\"line\":2"),output);
+        assertTrue(output.contains("\"stage\":\"project-java\""),output);
+        assertTrue(output.contains("Broken.java"),output);
+    }
+
     @Test void previewServesGeneratedFilesAndRejectsTraversal() throws Exception {
         Path site=Files.createDirectory(temp.resolve("site"));
         Files.writeString(site.resolve("index.html"),"Home");
