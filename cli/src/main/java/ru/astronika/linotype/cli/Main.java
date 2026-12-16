@@ -13,9 +13,9 @@ import java.util.*;
 import java.util.concurrent.Callable;
 import static ru.astronika.linotype.core.ProjectModel.Node.*;
 
-@Command(name="linotype", version="Linotype 0.5.2 Alpha", mixinStandardHelpOptions=true,
+@Command(name="linotype", version="Linotype 0.5.3 Alpha", mixinStandardHelpOptions=true,
     description="Java web project tools",
-    subcommands={Main.Init.class, Main.Check.class, Main.Build.class, Main.Preview.class})
+    subcommands={Main.Init.class, Main.Check.class, Main.Build.class, Main.Preview.class, Main.Dev.class})
 public final class Main implements Runnable {
     @Spec Model.CommandSpec spec;
     public static void main(String[] args) { System.exit(execute(args)); }
@@ -132,6 +132,30 @@ public final class Main implements Runnable {
                     done.await();
                 } finally {
                     try { Runtime.getRuntime().removeShutdownHook(hook); } catch (IllegalStateException ignored) {}
+                }
+            }
+            return 0;
+        }
+    }
+
+    @Command(name="dev", mixinStandardHelpOptions=true, description="Watch a project, rebuild and refresh the browser")
+    static final class Dev extends ProjectCommand implements Callable<Integer> {
+        @Option(names="--port",defaultValue="0") int port;
+        @Override public Integer call() throws IOException,InterruptedException {
+            Path root=project.toAbsolutePath().normalize().getParent();
+            try(var live=new LivePreview(root,port,this::generate)) {
+                var hook=new Thread(()->{
+                    try{live.close();}catch(IOException ex){System.err.println(ex);}
+                },"linotype-dev-shutdown");
+                Runtime.getRuntime().addShutdownHook(hook);
+                try {
+                    System.out.println("Development preview: "+live.address()+" (Ctrl+C to stop)");
+                    while(!live.isClosed()) {
+                        Thread.sleep(500);
+                        live.refreshIfChanged();
+                    }
+                } finally {
+                    try{Runtime.getRuntime().removeShutdownHook(hook);}catch(IllegalStateException ignored){}
                 }
             }
             return 0;

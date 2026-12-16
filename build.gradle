@@ -1,7 +1,7 @@
 subprojects {
     apply plugin: 'java'
     group = 'ru.astronika'
-    version = '0.5.2-alpha'
+    version = '0.5.3-alpha'
     java { toolchain { languageVersion = JavaLanguageVersion.of(27) } }
     repositories { mavenCentral() }
     tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

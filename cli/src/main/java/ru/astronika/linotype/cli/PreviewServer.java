@@ -6,6 +6,9 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.util.Map;
 import java.util.concurrent.*;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.nio.charset.StandardCharsets;
+import ru.astronika.linotype.web.WebExporter;
 
 /** Local static-file preview. Never serves directories, project sources or symlinks. */
 public final class PreviewServer implements AutoCloseable {
@@ -18,12 +21,20 @@ public final class PreviewServer implements AutoCloseable {
         Map.entry("ico","image/x-icon"), Map.entry("txt","text/plain; charset=UTF-8"));
     private final HttpServer server;
     private final ExecutorService executor;
-    private final Path root;
+    private Path root;
+    private final boolean development;
+    private final ReentrantReadWriteLock lock=new ReentrantReadWriteLock(true);
+    private long revision=1;
+    private boolean failed;
+    private boolean closed;
 
     public PreviewServer(Path directory, int port) throws IOException {
-        root = directory.toRealPath();
-        if (!Files.isDirectory(root) || !Files.isRegularFile(root.resolve("index.html"), LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Expected generated site directory");
+        this(directory,port,false);
+    }
+
+    PreviewServer(Path directory,int port,boolean development) throws IOException {
+        this.development=development;
+        root=validateRoot(directory);
         server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 32);
         executor = Executors.newFixedThreadPool(8);
         server.setExecutor(executor);
@@ -31,9 +42,33 @@ public final class PreviewServer implements AutoCloseable {
         server.start();
     }
 
+    private static Path validateRoot(Path directory) throws IOException {
+        Path root=directory.toRealPath();
+        if (!Files.isDirectory(root) || !Files.isRegularFile(root.resolve("index.html"), LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("Expected generated site directory");
+        return root;
+    }
+
+    Path publish(Path directory) throws IOException {
+        if(!development)throw new IllegalStateException("Not a development server");
+        Path next=validateRoot(directory);
+        lock.writeLock().lock();
+        try {
+            Path old=root;
+            root=next; revision++; failed=false;
+            return old;
+        } finally {lock.writeLock().unlock();}
+    }
+
+    void markFailed() {
+        lock.writeLock().lock();
+        try {failed=true;} finally {lock.writeLock().unlock();}
+    }
+
     public URI address() { return URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/"); }
 
     private void serve(HttpExchange exchange) throws IOException {
+        lock.readLock().lock();
         try (exchange) {
             var headers = exchange.getResponseHeaders();
             headers.set("X-Content-Type-Options", "nosniff");
@@ -51,6 +86,14 @@ public final class PreviewServer implements AutoCloseable {
             String path = exchange.getRequestURI().getPath();
             if (path == null || !path.startsWith("/") || path.startsWith("//") || path.contains("\\") || path.contains(":") || path.chars().anyMatch(c -> c < 32 || c == 127)) {
                 exchange.sendResponseHeaders(400, -1); return;
+            }
+            if(development && path.equals("/.linotype/status")) {
+                sendText(exchange,method,"text/plain; charset=UTF-8",revision+"\n"+(failed?"error":"ready"));
+                return;
+            }
+            if(development && path.equals("/.linotype/reload.js")) {
+                sendText(exchange,method,"text/javascript; charset=UTF-8",ReloadRuntime.SCRIPT);
+                return;
             }
             Path file = root;
             for (String part : path.substring(1).split("/")) {
@@ -72,16 +115,31 @@ public final class PreviewServer implements AutoCloseable {
             String name = file.getFileName().toString();
             String ext = name.substring(name.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT);
             if (!MIME.containsKey(ext)) { exchange.sendResponseHeaders(404, -1); return; }
+            if(development && ext.equals("html")) {
+                sendText(exchange,method,MIME.get(ext),WebExporter.withPreviewScript(Files.readString(file),revision));
+                return;
+            }
             headers.set("Content-Type", MIME.get(ext));
             long size = Files.size(file);
             headers.set("Content-Length", Long.toString(size));
             if (method.equals("HEAD") || size == 0) { exchange.sendResponseHeaders(200, -1); return; }
             exchange.sendResponseHeaders(200, size);
             Files.copy(file, exchange.getResponseBody());
-        }
+        } finally {lock.readLock().unlock();}
     }
 
-    @Override public void close() {
+    private static void sendText(HttpExchange exchange,String method,String mime,String text) throws IOException {
+        byte[] bytes=text.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type",mime);
+        exchange.getResponseHeaders().set("Content-Length",Integer.toString(bytes.length));
+        if(method.equals("HEAD")||bytes.length==0){exchange.sendResponseHeaders(200,-1);return;}
+        exchange.sendResponseHeaders(200,bytes.length);
+        exchange.getResponseBody().write(bytes);
+    }
+
+    @Override public synchronized void close() {
+        if(closed)return;
+        closed=true;
         server.stop(0);
         executor.shutdownNow();
     }

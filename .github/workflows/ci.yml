@@ -15,6 +15,7 @@ jobs:
         with:
           distribution: oracle
           java-version: '27'
+          cache: gradle
       - name: Build, test and generate
         run: bash ./gradlew --no-daemon check :example:generateSite :example:generateModelDemo :example:generateTeaVmDemo :core:publishToMavenLocal :linotype:publishToMavenLocal :teavm:publishToMavenLocal :cli:installDist :cli:distZip
       - name: Test generated JavaScript

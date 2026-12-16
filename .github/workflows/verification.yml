@@ -15,6 +15,7 @@ jobs:
         with:
           distribution: oracle
           java-version: '27'
+          cache: gradle
       - name: Install Playwright browsers
         run: bash ./gradlew --no-daemon -PbrowserChecks=true :browser-checks:installBrowsers
       - name: Real browser tests
@@ -31,6 +32,7 @@ jobs:
         with:
           distribution: oracle
           java-version: '27'
+          cache: gradle
       - name: Compile TeaVM compatibility probe
         run: bash ./gradlew --no-daemon -p experiments/teavm -PprobeRelease=${{ matrix.bytecode }} -Pteavm.js.moduleType=COMMON_JS generateJavaScript
       - name: Execute generated JavaScript

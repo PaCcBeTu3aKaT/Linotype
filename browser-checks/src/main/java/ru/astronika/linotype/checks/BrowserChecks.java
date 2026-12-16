@@ -3,6 +3,14 @@ package ru.astronika.linotype.checks;
 import com.microsoft.playwright.*;
 import ru.astronika.linotype.cli.PreviewServer;
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.io.IOException;
+import java.util.Comparator;
+import ru.astronika.linotype.cli.LivePreview;
+import ru.astronika.linotype.core.ProjectModel;
+import ru.astronika.linotype.web.ProjectExporter;
+import static ru.astronika.linotype.core.ProjectModel.*;
+import static ru.astronika.linotype.core.ProjectModel.Node.text;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,6 +23,7 @@ public final class BrowserChecks {
             var playwright = Playwright.create()) {
             for(var type : List.of(playwright.chromium(),playwright.firefox(),playwright.webkit())) {
                 try(var browser=type.launch()) {
+                    verifyLivePreview(browser);
                     for(int width : new int[]{390,1280}) {
                         try(var context=browser.newContext(new Browser.NewContextOptions().setViewportSize(width,844))) {
                             var page=context.newPage();
@@ -60,5 +69,38 @@ public final class BrowserChecks {
             }
         }
     }
+    private static void verifyLivePreview(Browser browser)throws Exception {
+        Path temp=Files.createTempDirectory("linotype-browser-live-");
+        try {
+            Path source=Files.writeString(temp.resolve("content.txt"),"Before");
+            try(var live=new LivePreview(temp,0,dir->{
+                String value=Files.readString(source);
+                if(value.equals("broken"))throw new IOException("Intentional invalid project");
+                var project=new ProjectModel(1,"Live preview",List.of(
+                    new ProjectModel.Page("","Home","en",text("title",Kind.HEADING,value))),List.of(),null);
+                ProjectExporter.build(project,temp,dir);
+            });var context=browser.newContext()){
+                var page=context.newPage();
+                var errors=new ArrayList<String>();page.onPageError(errors::add);
+                page.navigate(live.address().toString());
+                require(page.locator("h1").innerText().equals("Before"),"live initial build");
+                Files.writeString(source,"broken");
+                require(!live.refreshIfChanged(),"broken build must not publish");
+                page.locator("#linotype-development-status").waitFor();
+                require(page.locator("h1").innerText().equals("Before"),"live keeps previous build");
+                Files.writeString(source,"After recovery");
+                require(live.refreshIfChanged(),"live publish");
+                page.waitForFunction("document.querySelector('h1')?.textContent === 'After recovery'");
+                require(page.locator("#linotype-development-status").count()==0,"notice removed after reload");
+                require(errors.isEmpty(),"live browser errors: "+errors);
+                System.out.println("PASS live reload and recovery "+browser.browserType().name());
+            }
+        }finally{
+            try(var paths=Files.walk(temp)){
+                for(var path:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(path);
+            }
+        }
+    }
+
     private static void require(boolean value,String message){if(!value)throw new AssertionError(message);}
 }

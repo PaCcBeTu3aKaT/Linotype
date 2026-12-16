@@ -57,6 +57,18 @@ public final class WebExporter {
         } else if (!bindings.isEmpty() || options.script() != null) throw new IllegalArgumentException("Missing client source");
         return writer.toString();
     }
+    /** Insert a development-only external script using the same markup serializer. */
+    public static String withPreviewScript(String generatedDocument, long revision) {
+        if(revision<1)throw new IllegalArgumentException("Invalid preview revision");
+        var end=new MarkupWriter(); end.end("body");
+        int offset=generatedDocument.lastIndexOf(end.toString());
+        if(offset<0)throw new IllegalArgumentException("Expected a Linotype-generated document");
+        var script=new MarkupWriter();
+        script.start("script"); script.attribute("src","/.linotype/reload.js?v="+revision);
+        script.attribute("defer",null); script.finish(); script.end("script"); script.newline();
+        return generatedDocument.substring(0,offset)+script+generatedDocument.substring(offset);
+    }
+
     private static void open(MarkupWriter writer, String name) { writer.start(name); writer.finish(); }
     private static void empty(MarkupWriter writer, String name, String... attributes) {
         writer.start(name);
