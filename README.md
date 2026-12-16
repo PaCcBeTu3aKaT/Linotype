@@ -38,3 +38,13 @@ bash ./gradlew -PbrowserChecks=true :browser-checks:run
 ```
 
 Эксперимент TeaVM 0.17.0 расположен в experiments/teavm. Отдельно проверяется байткод Java 21 и Java 27, коллекции, records и lambda. Он не подключается к обычной сборке или экспортёру. Успех эксперимента не означает поддержку всей стандартной библиотеки Java и не является интеграцией TeaVM в API Линотипа.
+
+## Java-проекты в CLI
+
+```bash
+cli/build/install/linotype/bin/linotype init demo-java --java
+cli/build/install/linotype/bin/linotype check demo-java/Project.java --trusted-java
+cli/build/install/linotype/bin/linotype build demo-java/Project.java --trusted-java -o demo-java/dist
+```
+
+Флаг `--trusted-java` разрешает компиляцию и выполнение локального Java-класса с методом `public static ProjectModel project()`. Это обычный доверенный код JVM, не песочница. Не применять к непроверенным проектам.

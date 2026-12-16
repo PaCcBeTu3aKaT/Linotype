@@ -21,6 +21,16 @@ class CliTest {
         assertEquals("keep", Files.readString(out.resolve("keep.txt")));
     }
 
+    @Test void pureJavaProjectsRequireExplicitTrustAndBuild() throws Exception {
+        Path project=temp.resolve("java-demo"), source=project.resolve("Project.java"), out=temp.resolve("java-site");
+        assertEquals(0, Main.execute("init", project.toString(), "--java", "--name", "Kit \"demo\""));
+        assertTrue(Files.isRegularFile(source)); assertFalse(Files.exists(project.resolve("project.json")));
+        assertNotEquals(0, Main.execute("check", source.toString()));
+        assertEquals(0, Main.execute("check", source.toString(), "--trusted-java"));
+        assertEquals(0, Main.execute("build", source.toString(), "--trusted-java", "-o", out.toString()));
+        assertTrue(Files.readString(out.resolve("index.html")).contains("Kit &quot;demo&quot;"));
+    }
+
     @Test void previewServesGeneratedFilesAndRejectsTraversal() throws Exception {
         Path site=Files.createDirectory(temp.resolve("site"));
         Files.writeString(site.resolve("index.html"),"Home");

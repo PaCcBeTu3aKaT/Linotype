@@ -22,13 +22,14 @@ public final class Main implements Runnable {
     public static int execute(String... args) { return new CommandLine(new Main()).execute(args); }
     @Override public void run() { spec.commandLine().usage(System.out); }
 
-    @Command(name="init", mixinStandardHelpOptions=true, description="Create a model project for visual development")
+    @Command(name="init", mixinStandardHelpOptions=true, description="Create a Java project or a JSON model")
     static final class Init implements Callable<Integer> {
         @Parameters(index="0", description="New project directory") Path directory;
         @Option(names="--name", defaultValue="Linotype project") String name;
+        @Option(names="--java", description="Create a pure Java project provider instead of JSON") boolean javaSource;
         @Override public Integer call() throws IOException {
             Files.createDirectories(directory);
-            Path file=directory.resolve("project.json");
+            Path file=directory.resolve(javaSource?"Project.java":"project.json");
             if (Files.exists(file, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Project already exists: " + file);
             var project = new ProjectModel(ProjectModel.SCHEMA, name,
                 List.of(new Page("", name, "en", container("root", Kind.COLUMN,
@@ -37,18 +38,46 @@ public final class Main implements Runnable {
                     new Page("details", "Details", "en", container("root", Kind.COLUMN,
                     text("heading", Kind.HEADING, "Details"), link("home", "Home", "")))),
                 List.of(), null);
-            ProjectCodec.write(project, file);
+            if(javaSource) {
+                String literal=JavaProjectLoader.literal(name);
+                String source="""
+                    import java.util.List;
+                    import ru.astronika.linotype.core.ProjectModel;
+                    import ru.astronika.linotype.core.ProjectModel.*;
+                    import static ru.astronika.linotype.core.ProjectModel.Node.*;
+
+                    public class Project {
+                        public static ProjectModel project() {
+                            return new ProjectModel(ProjectModel.SCHEMA, %s, List.of(
+                                new Page("", %s, "en", container("root", Kind.COLUMN,
+                                    text("heading", Kind.HEADING, %s),
+                                    text("intro", Kind.TEXT, "Built with Linotype."),
+                                    link("details", "Details", "details"))),
+                                new Page("details", "Details", "en", container("root", Kind.COLUMN,
+                                    text("heading", Kind.HEADING, "Details"), link("home", "Home", "")))),
+                                List.of(), null);
+                        }
+                    }
+                    """.formatted(literal,literal,literal);
+                Files.writeString(file,source,StandardOpenOption.CREATE_NEW);
+            } else ProjectCodec.write(project, file);
             System.out.println("Created " + file.toAbsolutePath());
             return 0;
         }
     }
 
     static abstract class ProjectCommand {
-        @Parameters(index="0", description="Project JSON file") Path project;
+        @Parameters(index="0", description="Project JSON or trusted Java provider file") Path project;
         @Option(names="--backend", defaultValue="source-js") String backend;
+        @Option(names="--trusted-java", description="Explicitly allow executing a local Java provider (not sandboxed)") boolean trustedJava;
         void generate(Path out) throws IOException {
             Path file = project.toAbsolutePath().normalize();
-            ProjectExporter.build(ProjectCodec.read(file), file.getParent(), out, ClientBackends.find(backend));
+            ProjectModel model;
+            if(file.toString().endsWith(".java")) {
+                if(!trustedJava) throw new IOException("Java provider execution requires --trusted-java");
+                model=JavaProjectLoader.load(file);
+            } else model=ProjectCodec.read(file);
+            ProjectExporter.build(model, file.getParent(), out, ClientBackends.find(backend));
         }
     }
 

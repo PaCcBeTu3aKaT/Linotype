@@ -38,13 +38,18 @@ public final class PreviewServer implements AutoCloseable {
             var headers = exchange.getResponseHeaders();
             headers.set("X-Content-Type-Options", "nosniff");
             headers.set("Cache-Control", "no-store");
+            String host=exchange.getRequestHeaders().getFirst("Host");
+            int port=server.getAddress().getPort();
+            if(host==null || !(host.equals("127.0.0.1:"+port) || host.equalsIgnoreCase("localhost:"+port))) {
+                exchange.sendResponseHeaders(403,-1); return;
+            }
             String method = exchange.getRequestMethod();
             if (!method.equals("GET") && !method.equals("HEAD")) {
                 headers.set("Allow", "GET, HEAD");
                 exchange.sendResponseHeaders(405, -1); return;
             }
             String path = exchange.getRequestURI().getPath();
-            if (path == null || !path.startsWith("/") || path.contains("\\") || path.contains(":") || path.chars().anyMatch(c -> c < 32 || c == 127)) {
+            if (path == null || !path.startsWith("/") || path.startsWith("//") || path.contains("\\") || path.contains(":") || path.chars().anyMatch(c -> c < 32 || c == 127)) {
                 exchange.sendResponseHeaders(400, -1); return;
             }
             Path file = root;
@@ -54,7 +59,13 @@ public final class PreviewServer implements AutoCloseable {
                 file = file.resolve(part);
                 if (Files.isSymbolicLink(file)) { exchange.sendResponseHeaders(404, -1); return; }
             }
-            if (Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)) file = file.resolve("index.html");
+            if (Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)) {
+                if (!path.endsWith("/")) {
+                    headers.set("Location",exchange.getRequestURI().getRawPath()+"/");
+                    exchange.sendResponseHeaders(308,-1); return;
+                }
+                file = file.resolve("index.html");
+            }
             if (!file.startsWith(root) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
                 exchange.sendResponseHeaders(404, -1); return;
             }
