@@ -25,6 +25,14 @@ public final class Ui {
     public static Node table(String id,String label,String handler,DataSpec data){return Node.dataView(id,Kind.TABLE,label,handler,data);}
     public static Node dataList(String id,String label,String handler,DataSpec data){return Node.dataView(id,Kind.DATA_LIST,label,handler,data);}
     public static Node tree(String id,String label,String handler,DataSpec data){return Node.dataView(id,Kind.TREE,label,handler,data);}
+    public static Node tabs(String id,String label,String initial,Node... tabs){return Node.namedContainer(id,Kind.TABS,label,initial,tabs);}
+    public static Node tab(String id,String label,Node... content){return Node.namedContainer(id,Kind.TAB,label,null,content);}
+    public static Node dialog(String id,String title,Node... content){return Node.namedContainer(id,Kind.DIALOG,title,null,content);}
+    public static Node menu(String id,String label,Node... actions){return Node.namedContainer(id,Kind.MENU,label,null,actions);}
+    public static Node contextMenu(String id,String label,Node surface,Node... actions){
+        var nodes=new Node[actions.length+1];nodes[0]=surface;System.arraycopy(actions,0,nodes,1,actions.length);
+        return Node.namedContainer(id,Kind.CONTEXT_MENU,label,null,nodes);
+    }
     public static Node slider(String id,String label,int value,int min,int max,int step,String handler){
         return Node.control(id,Kind.RANGE,label,handler,ControlSpec.range(value,min,max,step));
     }

@@ -40,8 +40,11 @@ public final class ProjectExporter {
             .rule(".lt-data button[aria-pressed=true]","outline","2px solid currentColor","outline-offset","-2px","font-weight","bold")
             .rule(".lt-data summary","cursor","pointer","padding","6px 0")
             .rule("a:focus-visible,button:focus-visible","outline","2px solid currentColor","outline-offset","3px");
+        boolean widgets=model.pages().stream().anyMatch(p->WidgetRenderer.needed(p.root()));
+        if(widgets)WidgetRenderer.styles(css);
         var styles=new ModelStyles();
         var site = new Website(css, client, null, null, model.initializer(), model.name(), backend);
+        if(widgets)site.enableWidgets();
         for (var page : model.pages()) {
             String base = "../".repeat(page.route().isEmpty() ? 0 : page.route().split("/").length);
             site.addPage(page.route(), new Page(page.title(), page.language(), main(render(page.root(), base, styles))));
@@ -70,6 +73,7 @@ public final class ProjectExporter {
             case BUTTON -> button(node.text()).onClick(node.handler());
             case TEXT_FIELD,CHECK_BOX,SELECT,RANGE -> renderControl(node);
             case TABLE,DATA_LIST,TREE -> DataRenderer.render(node);
+            case TABS,TAB,DIALOG,MENU,CONTEXT_MENU -> WidgetRenderer.render(node,children);
             case PAGE_LINK -> link(node.text(), Website.pageUrl(base + node.reference()));
             case EXTERNAL_LINK -> link(node.text(), node.reference());
             case IMAGE -> image(base + "assets/" + node.reference(), node.text());

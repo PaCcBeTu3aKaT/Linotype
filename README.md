@@ -1,6 +1,6 @@
 # Линотип / Linotype
 
-Java-ориентированный движок веб-приложений Астроники. Версия 0.6.1 Alpha.
+Java-ориентированный движок веб-приложений Астроники. Версия 0.6.2 Alpha.
 
 ## Сборка
 
@@ -24,7 +24,7 @@ cli/build/install/linotype/bin/linotype preview demo/dist
 
 JSON — версия 1 формата модели для будущей Студии, не обязательный язык авторинга. `build` требует новый или пустой каталог вывода; `preview` обслуживает только готовый каталог на 127.0.0.1, без автоматической пересборки. Компиляция — source-js, дополнительные доверенные бэкенды подключаются через ServiceLoader.
 
-Модули: core (модель и JSON), linotype (веб-экспорт, компилятор и существующий API), cli (CLI и preview), example. Maven: ru.astronika:linotype-core и ru.astronika:linotype версии 0.6.1-alpha.
+Модули: core (модель и JSON), linotype (веб-экспорт, компилятор и существующий API), cli (CLI и preview), example. Maven: ru.astronika:linotype-core и ru.astronika:linotype версии 0.6.2-alpha.
 
 Лицензия движка ещё не утверждена. WASM, 2D/3D-сцены и Студия — дальнейшая работа.
 
@@ -62,7 +62,7 @@ Java-проект должен указывать отдельный Java-фай
 
 Для лёгкого CLI без зависимостей TeaVM: `bash ./gradlew -Plightweight=true :cli:installDist`. Старый компилятор source-js остаётся по умолчанию. Java-логика не исполняется на JVM при компиляции клиентского кода; Java-провайдер модели по-прежнему требует явного доверия. Компилятор не является песочницей.
 
-Java-пример: `example/src/main/java/ru/astronika/example/AdvancedClient.java`, выход `example/build/teavm-site/`. Maven-артефакт: `ru.astronika:linotype-teavm:0.6.1-alpha`.
+Java-пример: `example/src/main/java/ru/astronika/example/AdvancedClient.java`, выход `example/build/teavm-site/`. Maven-артефакт: `ru.astronika:linotype-teavm:0.6.2-alpha`.
 
 ## Модель интерфейса (0.5.2 Alpha)
 
@@ -115,3 +115,13 @@ Ui.table, Ui.dataList и Ui.tree используют неизменяемый D
 bash ./gradlew :example:generateDataDemo
 ```
 Результат: example/build/data-site/index.html.
+
+
+## Widgets (0.6.2 Alpha)
+
+Ui.tabs/tab, dialog, menu и contextMenu расширяют модель проекта. Вкладки поддерживают стрелки, Home/End, сохраняют содержимое и значения полей при переключении; диалоги используют нативный модальный режим браузера и Escape. Меню открываются кнопкой, контекстное также правым кликом по поверхности или Shift+F10. Доступны стрелки, Home/End, Enter, Escape, закрытие снаружи, восстановление фокуса. Действия меню — обычные Java-обработчики кнопок. WidgetRuntime добавляется только в проекты с такими компонентами; обе цели компиляции используют его одинаково. Дополнительные DOM-ID проверяются существующим сериализатором. Состояние вкладок сохраняется в пределах страницы, не между перезагрузками. Пока нет программного API открытия окон, вложенных подменю, автоматической локализации кнопки Close и длинного нажатия; на сенсорных устройствах используется явная кнопка контекстного меню.
+
+```bash
+bash ./gradlew :example:generateWidgets :example:generateTeaVmWidgets
+```
+Примеры в example/build/widgets-source-js и widgets-teavm.

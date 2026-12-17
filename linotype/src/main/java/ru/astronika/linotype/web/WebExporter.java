@@ -28,6 +28,9 @@ public final class WebExporter {
         site.text("style.css", css.toString()).text("index.html", html).write(destination);
     }
     public static String renderPage(Page page, Options options, ClientCompiler.Result client, StringBuilder inlineCss) {
+        return renderPage(page,options,client,inlineCss,null);
+    }
+    static String renderPage(Page page, Options options, ClientCompiler.Result client, StringBuilder inlineCss,String widgetScript) {
         var ids = new HashSet<String>();
         var bindings = new HashSet<String>();
         var writer = new MarkupWriter();
@@ -43,6 +46,7 @@ public final class WebExporter {
         if (options.description() != null) empty(writer, "meta", "name", "description", "content", options.description());
         if (options.icon() != null) empty(writer, "link", "rel", "icon", "href", options.icon());
         empty(writer, "link", "rel", "stylesheet", "href", options.stylesheet());
+        if(widgetScript!=null){writer.start("script");writer.attribute("src",widgetScript);writer.attribute("defer",null);writer.finish();writer.end("script");}
         if (options.script() != null) {
             writer.start("script"); writer.attribute("src", options.script()); writer.attribute("defer", null); writer.finish(); writer.end("script");
         }

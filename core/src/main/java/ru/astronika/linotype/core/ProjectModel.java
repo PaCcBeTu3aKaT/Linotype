@@ -10,7 +10,7 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
     }
     public static final int SCHEMA = 1;
 
-    public enum Kind { COLUMN, ROW, GRID, STACK, SECTION, LIST, LIST_ITEM, HEADING, SUBHEADING, TEXT, BUTTON, TEXT_FIELD, CHECK_BOX, SELECT, RANGE, TABLE, DATA_LIST, TREE, PAGE_LINK, EXTERNAL_LINK, IMAGE }
+    public enum Kind { COLUMN, ROW, GRID, STACK, SECTION, LIST, LIST_ITEM, HEADING, SUBHEADING, TEXT, BUTTON, TEXT_FIELD, CHECK_BOX, SELECT, RANGE, TABLE, DATA_LIST, TREE, TABS, TAB, DIALOG, MENU, CONTEXT_MENU, PAGE_LINK, EXTERNAL_LINK, IMAGE }
 
     public record Node(String id, Kind kind, String text, String reference,
                        String handler, List<Node> children, NodeStyle style, Map<NodeStyle.Viewport,NodeStyle> responsive, ControlSpec control, DataSpec data) {
@@ -32,15 +32,23 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
             var variants=new EnumMap<NodeStyle.Viewport,NodeStyle>(NodeStyle.Viewport.class);
             if(responsive!=null)responsive.forEach((key,value)->variants.put(Objects.requireNonNull(key),Objects.requireNonNull(value)));
             responsive=Collections.unmodifiableMap(variants);
-            boolean container = Set.of(Kind.COLUMN, Kind.ROW, Kind.GRID, Kind.STACK, Kind.SECTION, Kind.LIST, Kind.LIST_ITEM).contains(kind);
+            boolean container = Set.of(Kind.COLUMN, Kind.ROW, Kind.GRID, Kind.STACK, Kind.SECTION, Kind.LIST, Kind.LIST_ITEM, Kind.TABS, Kind.TAB, Kind.DIALOG, Kind.MENU, Kind.CONTEXT_MENU).contains(kind);
+            boolean namedContainer=Set.of(Kind.TABS,Kind.TAB,Kind.DIALOG,Kind.MENU,Kind.CONTEXT_MENU).contains(kind);
+            if(namedContainer&&text.isBlank())throw new IllegalArgumentException("Component requires accessible label: "+id);
+            if(kind==Kind.TABS&&(children.isEmpty()||children.stream().anyMatch(c->c.kind()!=Kind.TAB)))throw new IllegalArgumentException("Tabs require tab children");
+            if(kind!=Kind.TABS&&children.stream().anyMatch(c->c.kind()==Kind.TAB))throw new IllegalArgumentException("Tab requires tabs parent");
+            if(kind==Kind.MENU&&(children.isEmpty()||children.stream().anyMatch(c->c.kind()!=Kind.BUTTON)))throw new IllegalArgumentException("Menu requires action buttons");
+            if(kind==Kind.CONTEXT_MENU&&(children.size()<2||children.subList(1,children.size()).stream().anyMatch(c->c.kind()!=Kind.BUTTON)))throw new IllegalArgumentException("Context menu requires a surface followed by action buttons");
             if(kind==Kind.LIST && children.stream().anyMatch(child->child.kind()!=Kind.LIST_ITEM))
                 throw new IllegalArgumentException("List requires list items: "+id);
             if(kind!=Kind.LIST && children.stream().anyMatch(child->child.kind()==Kind.LIST_ITEM))
                 throw new IllegalArgumentException("List item requires list parent: "+id);
             if (!container && !children.isEmpty()) throw new IllegalArgumentException("Leaf node has children: " + id);
-            if (container && !text.isEmpty()) throw new IllegalArgumentException("Container has text: " + id);
+            if (container && !namedContainer && !text.isEmpty()) throw new IllegalArgumentException("Container has text: " + id);
             if (Set.of(Kind.PAGE_LINK, Kind.EXTERNAL_LINK, Kind.IMAGE).contains(kind)) {
                 if (reference == null) throw new IllegalArgumentException("Missing reference: " + id);
+            } else if (kind==Kind.TABS) {
+                if(reference==null||children.stream().noneMatch(c->c.id().equals(reference)))throw new IllegalArgumentException("Unknown initial tab: "+reference);
             } else if (reference != null) throw new IllegalArgumentException("Unexpected reference: " + id);
             if (kind == Kind.EXTERNAL_LINK && (!reference.startsWith("https://") || reference.chars().anyMatch(c -> c <= 32 || c == 127) || reference.contains("\\")))
                 throw new IllegalArgumentException("Expected HTTPS link: " + id);
@@ -99,6 +107,11 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
             return new Node(id,kind,label,null,handler,List.of(),NodeStyle.empty(),Map.of(),null,spec);
         }
 
+        public static Node namedContainer(String id,Kind kind,String label,String initial,Node... children){
+            if(!Set.of(Kind.TABS,Kind.TAB,Kind.DIALOG,Kind.MENU,Kind.CONTEXT_MENU).contains(kind))throw new IllegalArgumentException("Not a named container");
+            return new Node(id,kind,label,initial,null,List.of(children));
+        }
+
         public static Node button(String id, String label, String handler) {
             return new Node(id, Kind.BUTTON, label, null, handler, List.of());
         }
@@ -113,14 +126,14 @@ public record ProjectModel(int schemaVersion, String name, List<Page> pages,
             if (language == null || !language.matches("[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*"))
                 throw new IllegalArgumentException("Invalid language");
             Objects.requireNonNull(root);
-            if(root.kind()==Kind.LIST_ITEM)throw new IllegalArgumentException("List item cannot be page root");
+            if(root.kind()==Kind.LIST_ITEM||root.kind()==Kind.TAB)throw new IllegalArgumentException("List item cannot be page root");
         }
     }
 
     public record Resource(String name, String source) {
         public Resource {
             relativePath(name); relativePath(source);
-            if (Set.of("style.css", "client.js").contains(name)) throw new IllegalArgumentException("Reserved resource name");
+            if (Set.of("style.css", "client.js", "linotype-widgets.js").contains(name)) throw new IllegalArgumentException("Reserved resource name");
         }
     }
 

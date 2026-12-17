@@ -22,6 +22,8 @@ public final class BrowserChecks {
             var teavm = new PreviewServer(Path.of(args[2]), 0);
             var ui = new PreviewServer(Path.of(args[3]), 0);
             var data = new PreviewServer(Path.of(args[4]), 0);
+            var widgets = new PreviewServer(Path.of(args[5]), 0);
+            var teaWidgets = new PreviewServer(Path.of(args[6]), 0);
             var playwright = Playwright.create()) {
             for(var type : List.of(playwright.chromium(),playwright.firefox(),playwright.webkit())) {
                 try(var browser=type.launch()) {
@@ -105,6 +107,34 @@ public final class BrowserChecks {
                             require(page.locator("#files [data-lt-key=extra]").isVisible(),"expanded tree retained");
                             require(page.locator("#files [data-lt-key=main]").getAttribute("aria-pressed").equals("true"),"tree selection retained");
                             require(Boolean.TRUE.equals(page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")),"data horizontal overflow");
+                            for(var server:List.of(widgets,teaWidgets)){
+                                page.navigate(server.address().toString());
+                                require(page.locator("#overview").isVisible()&&!page.locator("#settings").isVisible(),"initial tab");
+                                page.locator("#overview-lt-tab").press("ArrowRight");
+                                require(page.locator("#settings").isVisible(),"keyboard tab");
+                                page.locator("#name").fill("Other");
+                                page.locator("#overview-lt-tab").click();
+                                page.locator("#settings-lt-tab").click();
+                                require(page.locator("#name").inputValue().equals("Other"),"tab state retained");
+                                page.locator("#information button[data-lt-dialog-open]").click();
+                                require(page.locator("#information-lt-dialog").isVisible(),"dialog open");
+                                page.keyboard().press("Escape");
+                                require(!page.locator("#information-lt-dialog").isVisible(),"dialog escape");
+                                require(Boolean.TRUE.equals(page.locator("#information button[data-lt-dialog-open]").evaluate("e => e===document.activeElement")),"dialog focus restored");
+                                page.locator("#actions button[data-lt-menu-trigger]").press("ArrowDown");
+                                page.keyboard().press("ArrowDown");
+                                page.keyboard().press("Enter");
+                                require(page.locator("#status").innerText().equals("Reset"),"menu keyboard action");
+                                require(!page.locator("#actions-lt-popup").isVisible(),"menu action closes");
+                                page.locator("#file").click(new Locator.ClickOptions().setButton(com.microsoft.playwright.options.MouseButton.RIGHT));
+                                require(page.locator("#context-lt-popup").isVisible(),"context menu");
+                                page.locator("#copy").click();
+                                require(page.locator("#status").innerText().equals("Copied"),"context action");
+                                page.locator("#context button[data-lt-menu-trigger]").click();
+                                page.keyboard().press("Escape");
+                                require(!page.locator("#context-lt-popup").isVisible(),"context escape");
+                                require(Boolean.TRUE.equals(page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")),"widgets horizontal overflow");
+                            }
                             require(errors.isEmpty(),"browser errors: "+errors);
                             System.out.println("PASS "+type.name()+" "+width+"px");
                         }

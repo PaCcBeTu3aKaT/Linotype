@@ -15,6 +15,8 @@ public final class Website {
     private final ClientBackend backend;
     private final Path clientSource;
     private final String icon, theme, initializer, description;
+    private boolean widgets;
+    void enableWidgets(){widgets=true;}
 
     public Website(Css stylesheet, Path clientSource, String icon, String theme, String initializer, String description) {
         this(stylesheet, clientSource, icon, theme, initializer, description, ClientBackends.builtin());
@@ -49,12 +51,13 @@ public final class Website {
             String route = entry.getKey();
             String base = "../".repeat(route.isEmpty() ? 0 : route.split("/").length);
             var inline = new StringBuilder();
-            String document = WebExporter.renderPage(entry.getValue(), new WebExporter.Options(base + "assets/style.css", compiled == null ? null : base + "assets/client.js", icon == null ? null : base + "assets/" + icon, theme, initializer, description), compiled, inline);
+            String document = WebExporter.renderPage(entry.getValue(), new WebExporter.Options(base + "assets/style.css", compiled == null ? null : base + "assets/client.js", icon == null ? null : base + "assets/" + icon, theme, initializer, description), compiled, inline, widgets?base+"assets/linotype-widgets.js":null);
             if (!inline.isEmpty()) throw new IllegalArgumentException("Multipage sites currently require shared stylesheet classes");
             output.text(pageUrl(route), document);
         }
         output.text("assets/style.css", shared).text(".nojekyll", "");
         if (compiled != null) output.text("assets/client.js", compiled.javascript());
+        if(widgets)output.text("assets/linotype-widgets.js",WidgetRuntime.SCRIPT);
         assets.forEach((name, bytes) -> output.asset("assets/" + name, bytes));
         output.write(destination);
     }

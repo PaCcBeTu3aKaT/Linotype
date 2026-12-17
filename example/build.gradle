@@ -31,6 +31,16 @@ tasks.register('generateDataDemo', JavaExec) {
         layout.buildDirectory.dir('data-site').get().asFile.absolutePath
 }
 
+['source-js','teavm'].each { backend ->
+    tasks.register(backend == 'teavm' ? 'generateTeaVmWidgets' : 'generateWidgets', JavaExec) {
+        group = 'build'
+        classpath = sourceSets.main.runtimeClasspath
+        mainClass = 'ru.astronika.example.WidgetDemo'
+        args file('src/main/java/ru/astronika/example/WidgetClient.java').absolutePath,
+            layout.buildDirectory.dir('widgets-' + backend).get().asFile.absolutePath, backend
+    }
+}
+
 tasks.register('generateUiDemo', JavaExec) {
     group = 'build'
     classpath = sourceSets.main.runtimeClasspath
