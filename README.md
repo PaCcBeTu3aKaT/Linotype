@@ -30,6 +30,13 @@ JSON — версия 1 формата модели для будущей Сту
 
 ## Проверки совместимости
 
+Основной CI проверяет сгенерированный счётчик через Playwright Java в Chromium (пять и шесть нажатий, сброс и оба состояния переключателя). Для локального запуска:
+
+```bash
+bash ./gradlew -PbrowserChecks=true :browser-checks:installChromium
+bash ./gradlew -PbrowserChecks=true :browser-checks:counterCheck
+```
+
 Отдельный workflow Linotype compatibility проверяет демонстрационные сайты и живой предпросмотр в Chromium, Firefox и WebKit через Playwright Java. Для локального запуска:
 
 ```bash

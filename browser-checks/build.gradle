@@ -20,3 +20,16 @@ tasks.named('run') {
         project(':example').layout.buildDirectory.dir('widgets-source-js').get().asFile.absolutePath,
         project(':example').layout.buildDirectory.dir('widgets-teavm').get().asFile.absolutePath
 }
+
+
+tasks.register('installChromium', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.microsoft.playwright.CLI'
+    args 'install', '--with-deps', 'chromium'
+}
+tasks.register('counterCheck', JavaExec) {
+    dependsOn ':example:generateSite'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ru.astronika.linotype.checks.CounterBrowserChecks'
+    args project(':example').layout.buildDirectory.dir('site').get().asFile.absolutePath
+}

@@ -18,8 +18,10 @@ jobs:
           cache: gradle
       - name: Build, test and generate
         run: bash ./gradlew --no-daemon check :example:generateSite :example:generateModelDemo :example:generateTeaVmDemo :example:generateUiDemo :example:generateDataDemo :example:generateWidgets :example:generateTeaVmWidgets :core:publishToMavenLocal :linotype:publishToMavenLocal :teavm:publishToMavenLocal :cli:installDist :cli:distZip
-      - name: Test generated JavaScript
-        run: node example/checks/client-test.cjs
+      - name: Install Chromium for Java browser tests
+        run: bash ./gradlew --no-daemon -PbrowserChecks=true :browser-checks:installChromium
+      - name: Test generated client in Chromium
+        run: bash ./gradlew --no-daemon -PbrowserChecks=true :browser-checks:counterCheck
       - uses: actions/upload-artifact@v4
         with:
           name: linotype-library

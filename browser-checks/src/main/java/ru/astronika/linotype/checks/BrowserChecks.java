@@ -32,15 +32,7 @@ public final class BrowserChecks {
                         try(var context=browser.newContext(new Browser.NewContextOptions().setViewportSize(width,844))) {
                             var page=context.newPage();
                             var errors=new ArrayList<String>();page.onPageError(errors::add);
-                            page.navigate(counter.address().toString());
-                            require(page.locator("#counter").innerText().equals("0"),"initial count");
-                            for(int i=0;i<5;i++)page.locator("[data-linotype-click=increment]").click();
-                            require(page.locator("#counter").innerText().equals("5"),"count");
-                            require(page.locator("#message").innerText().equals("Пять нажатий!"),"condition");
-                            page.locator("[data-linotype-click=reset]").click();
-                            require(page.locator("#counter").innerText().equals("0"),"reset");
-                            page.locator("#toggle").click();
-                            require(page.locator("#toggle").innerText().equals("Состояние: включено"),"toggle");
+                            CounterBrowserChecks.verify(page, counter.address().toString());
                             require(Boolean.TRUE.equals(page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")),"counter horizontal overflow");
                             page.navigate(model.address().toString());
                             require(page.locator("h1").innerText().equals("Java model"),"model home");
